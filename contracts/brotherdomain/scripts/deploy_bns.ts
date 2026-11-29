@@ -4,10 +4,10 @@ import { getCompiledCode } from "./utils";
 dotenv.config();
 
 async function main() {
-  const rpcUrl = 
-    "https://starknet-sepolia.g.alchemy.com/starknet/version/rpc/v0_8/3S-9NEC4IdEbT_sx5zfRd";
+  const rpcUrl = process.env.RPC_ENDPOINT;
+  if (!rpcUrl) throw new Error("Set RPC_ENDPOINT to a Starknet Sepolia RPC URL.");
   
-  console.log("Using RPC URL:", rpcUrl);
+  console.log("Using RPC URL:", new URL(rpcUrl).host);
   
   const provider = new RpcProvider({
     nodeUrl: rpcUrl,
