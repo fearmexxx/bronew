@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, Check, Link2, Users } from "lucide-react";
 import { resolveRecipient, recipientSourceLabel } from "../src/payments/resolveRecipient";
 import { readReadiness } from "../src/payments/readiness";
@@ -11,6 +11,7 @@ import {
   type PreparedPayout,
 } from "../src/payments/payoutList";
 import { formatTokenAmount, type PaymentToken } from "../src/payments/tokens";
+import { loadSavedLists, saveList, type SavedList } from "../src/payments/payoutStore";
 
 interface CampaignPayoutProps {
   token: PaymentToken;
@@ -20,12 +21,42 @@ interface CampaignPayoutProps {
   isProcessing: boolean;
   claimLinksAvailable: boolean;
   onPay: (plan: PayoutPlan) => Promise<void>;
+  /** A list to load into the editor, e.g. from "Pay this list again". */
+  prefill?: { text: string; nonce: number } | null;
 }
 
 const PLACEHOLDER = "alice.real, 250\nbob.stark, 120\n0x04a1…c9f2, 75";
 
-export const CampaignPayout: React.FC<CampaignPayoutProps> = ({ token, chainId, privateBalance, canTransact, isProcessing, claimLinksAvailable, onPay }) => {
-  const [listText, setListText] = useState("");
+export const CampaignPayout: React.FC<CampaignPayoutProps> = ({ token, chainId, privateBalance, canTransact, isProcessing, claimLinksAvailable, onPay, prefill }) => {
+  const [listText, setListText] = useState(prefill?.text ?? "");
+  const [savedLists, setSavedLists] = useState<SavedList[]>(() => loadSavedLists());
+  const [listName, setListName] = useState("");
+  const [listMessage, setListMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prefill) {
+      setListText(prefill.text);
+      setPrepared(null);
+    }
+  }, [prefill]);
+
+  const handleSaveList = () => {
+    try {
+      setSavedLists(saveList(listName, listText));
+      setListMessage(`Saved "${listName.trim()}". Load it next time from Saved lists.`);
+    } catch (error: any) {
+      setListMessage(error?.message || String(error));
+    }
+  };
+
+  const handleLoadList = (name: string) => {
+    const list = savedLists.find((item) => item.name === name);
+    if (!list) return;
+    setListText(list.text);
+    setListName(list.name);
+    setPrepared(null);
+    setListMessage(null);
+  };
   const [prepared, setPrepared] = useState<PreparedPayout | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [useClaimLinks, setUseClaimLinks] = useState(true);
@@ -66,6 +97,28 @@ export const CampaignPayout: React.FC<CampaignPayoutProps> = ({ token, chainId, 
           className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white font-mono text-sm"
         />
       </label>
+      <div className="flex flex-col sm:flex-row gap-2 text-sm">
+        {savedLists.length > 0 && (
+          <select
+            aria-label="Saved lists"
+            value=""
+            onChange={(e) => handleLoadList(e.target.value)}
+            className="rounded-xl bg-black border border-white/10 px-3 py-2 text-gray-200"
+          >
+            <option value="" disabled>Saved lists…</option>
+            {savedLists.map((list) => <option key={list.name} value={list.name}>{list.name}</option>)}
+          </select>
+        )}
+        <input
+          aria-label="List name"
+          value={listName}
+          onChange={(e) => setListName(e.target.value)}
+          placeholder="Name this list, e.g. Monthly KOLs"
+          className="flex-1 rounded-xl bg-black border border-white/10 px-3 py-2 text-white"
+        />
+        <button onClick={handleSaveList} disabled={!listText.trim() || !listName.trim()} className="rounded-xl border border-white/15 px-4 py-2 text-white disabled:opacity-40">Save list</button>
+      </div>
+      {listMessage && <p className="text-xs text-gray-400">{listMessage}</p>}
       {claimLinksAvailable ? (
         <label className="flex items-start gap-3 text-sm text-gray-300">
           <input type="checkbox" checked={useClaimLinks} onChange={(e) => setUseClaimLinks(e.target.checked)} className="mt-1" />

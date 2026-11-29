@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Shield, Lock, Unlock, Send, RefreshCw, ExternalLink, AlertTriangle, Copy, Check, Link2, UserPlus, Gift, BadgeCheck } from "lucide-react";
 import { CampaignPayout } from "./CampaignPayout";
+import { PayoutActivity } from "./PayoutActivity";
+import { loadPayouts, newPayoutId, savePayout, type PayoutRecord } from "../src/payments/payoutStore";
 import { constants, num } from "starknet";
 import type { WALLET_API } from "@starknet-io/types-js";
 import { useAccount } from "../src/starknet/StarknetProvider";
@@ -21,29 +23,6 @@ interface PrivateWalletProps {
   initialClaim?: ClaimLinkDetails;
 }
 
-interface IssuedClaimLink {
-  label: string;
-  amount: string;
-  link: string;
-}
-
-const ISSUED_LINKS_KEY = "brother_claim_links";
-
-// Payers keep their own links so they can reclaim unused ones. They stay in
-// this browser only and are never sent anywhere.
-const rememberIssuedLinks = (links: IssuedClaimLink[]) => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(ISSUED_LINKS_KEY) || "[]");
-    const stored = Array.isArray(parsed) ? parsed : [];
-    localStorage.setItem(ISSUED_LINKS_KEY, JSON.stringify([
-      ...links.map((link) => ({ ...link, createdAt: new Date().toISOString() })),
-      ...stored,
-    ].slice(0, 200)));
-  } catch {
-    // Convenience only; the links are still shown on screen.
-  }
-};
-
 const privacyError = (error: any): string => {
   const message = error?.message || error?.toString?.() || String(error);
   if (/NOT_REGISTERED/i.test(message)) {
@@ -58,8 +37,8 @@ const privacyError = (error: any): string => {
 export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, initialRecipient, initialActivationInvite = false, initialClaim }) => {
   const [activeTab, setActiveTab] = useState<"shield" | "send" | "payout" | "unshield">(initialRecipient ? "send" : "shield");
   const [tokenSymbol, setTokenSymbol] = useState<PaymentTokenSymbol>(initialClaim?.token ?? "USDC");
-  const [issuedLinks, setIssuedLinks] = useState<IssuedClaimLink[]>([]);
-  const [copiedLink, setCopiedLink] = useState<string | null>(null);
+  const [payouts, setPayouts] = useState<PayoutRecord[]>(() => loadPayouts());
+  const [prefillList, setPrefillList] = useState<{ text: string; nonce: number } | null>(null);
   const [claimDone, setClaimDone] = useState(false);
   const [readinessName, setReadinessName] = useState("");
   const [shieldAmount, setShieldAmount] = useState("1");
@@ -221,10 +200,9 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     if (total > privateBalance) throw new Error(`Insufficient private ${symbol} balance for this payout.`);
     if (plan.links.length > 0 && !escrowAddress) throw new Error("Claim links are not available on this network.");
     setActivationInviteLink(null);
-    setIssuedLinks([]);
     const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), amount: row.amount }));
     try {
-      await submit(
+      const payoutTx = await submit(
         [
           ...plan.direct.map((row) => transferAction(tokenAddress, row.amount, row.recipient.address)),
           ...(escrowAddress ? parkClaimLinksActions(tokenAddress, escrowAddress, linkEntries) : []),
@@ -232,19 +210,27 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         `Confirm one private payout to ${rows.length} recipient${rows.length === 1 ? "" : "s"}. Recipients and amounts are protected by STRK20…`,
       );
       const base = `${window.location.origin}${window.location.pathname}`;
-      const issued = linkEntries.map(({ row, secret }) => {
-        const amount = formatTokenAmount(row.amount, token.decimals);
-        return {
+      const network = isMainnet ? "mainnet" : "sepolia";
+      const linkFor = new Map(linkEntries.map(({ row, secret }) => [row, buildClaimLink(base, { secret, token: symbol, amount: formatTokenAmount(row.amount, token.decimals), network })]));
+      const record: PayoutRecord = {
+        id: newPayoutId(),
+        createdAt: new Date().toISOString(),
+        network,
+        token: symbol,
+        total: `${formatTokenAmount(total, token.decimals)} ${symbol}`,
+        txHash: payoutTx,
+        rows: rows.map((row) => ({
           label: row.recipient.label,
-          amount: `${amount} ${symbol}`,
-          link: buildClaimLink(base, { secret, token: symbol, amount, network: isMainnet ? "mainnet" : "sepolia" }),
-        };
-      });
-      if (issued.length > 0) {
-        rememberIssuedLinks(issued);
-        setIssuedLinks(issued);
-      }
-      setStatusMsg(`Privately paid ${formatTokenAmount(total, token.decimals)} ${symbol} to ${rows.length} recipient${rows.length === 1 ? "" : "s"} in one transaction.${issued.length ? ` Send each claim link below to its recipient.` : ""}`);
+          address: row.recipient.address,
+          amount: `${formatTokenAmount(row.amount, token.decimals)} ${symbol}`,
+          via: linkFor.has(row) ? "link" as const : "direct" as const,
+          link: linkFor.get(row),
+        })),
+      };
+      savePayout(record);
+      setPayouts(loadPayouts());
+      const issuedCount = linkEntries.length;
+      setStatusMsg(`Privately paid ${formatTokenAmount(total, token.decimals)} ${symbol} to ${rows.length} recipient${rows.length === 1 ? "" : "s"} in one transaction.${issuedCount ? ` Send each claim link from Payout history below to its recipient, in a private message.` : ""}`);
       trackFunnel("campaign_payout_confirmed", { network: isMainnet ? "mainnet" : "sepolia" });
     } catch (error: any) {
       if (/NOT_REGISTERED/i.test(error?.message || String(error))) {
@@ -280,16 +266,6 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     await providerForChain(chainId).waitForTransaction(response.transaction_hash);
     setStatusMsg(`${readinessName.trim().toLowerCase()} now tells payers you can receive privately.`);
   });
-
-  const copyIssuedLink = async (link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiedLink(link);
-      window.setTimeout(() => setCopiedLink(null), 2000);
-    } catch {
-      setStatusMsg("Could not copy the link. Allow clipboard access and try again.");
-    }
-  };
 
   const resolveAndPreviewRecipient = async (): Promise<ResolvedRecipient> => {
     const key = `${chainId || "unknown"}:${sendToDomain.trim().toLowerCase()}`;
@@ -530,6 +506,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
             isProcessing={isProcessing}
             claimLinksAvailable={Boolean(escrowAddress)}
             onPay={handleCampaignPayout}
+            prefill={prefillList}
           />
         )}
         {activeTab === "unshield" && <>
@@ -539,20 +516,17 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       </div>
 
       {statusMsg && <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-gray-200">{statusMsg}</div>}
-      {issuedLinks.length > 0 && (
-        <div className="rounded-2xl border border-purple-500/30 bg-purple-500/10 p-4 text-sm text-purple-100 space-y-2">
-          <p className="font-semibold">Claim links: send each one only to its recipient</p>
-          <p className="text-xs text-purple-100/70">Anyone with a link can claim it. They are also saved in this browser so you can reclaim unused ones by opening the link yourself.</p>
-          {issuedLinks.map((issued) => (
-            <div key={issued.link} className="flex items-center justify-between gap-3">
-              <span className="truncate">{issued.label} · {issued.amount}</span>
-              <button onClick={() => void copyIssuedLink(issued.link)} className="rounded-lg border border-purple-400/30 px-3 py-1 text-xs font-bold whitespace-nowrap">
-                {copiedLink === issued.link ? "Copied" : "Copy link"}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <PayoutActivity
+        records={payouts}
+        network={isMainnet ? "mainnet" : "sepolia"}
+        chainId={chainId}
+        escrowAddress={escrowAddress}
+        onReuse={(text) => {
+          setPrefillList({ text, nonce: Date.now() });
+          setActiveTab("payout");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
       {activationInviteLink && (
         <button onClick={copyActivationInvite} className="w-full rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-3 text-sm font-bold text-purple-200 flex items-center justify-center gap-2">
           {inviteCopied ? <Check className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}

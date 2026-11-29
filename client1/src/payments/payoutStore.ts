@@ -1,0 +1,174 @@
+import { num, type RpcProvider } from "starknet";
+import { claimCommitment, parseClaimLink } from "./claimLinks";
+
+// Payout history and saved recipient lists live in the payer's browser only.
+// Claim links hold secrets, so they never leave this device and are left out
+// of CSV exports.
+
+export const HISTORY_KEY = "brotherpay_payouts";
+export const SAVED_LISTS_KEY = "brotherpay_saved_lists";
+export const LEGACY_LINKS_KEY = "brother_claim_links";
+const MAX_RECORDS = 100;
+const MAX_LISTS = 20;
+
+export interface PayoutRow {
+  label: string;
+  address: string;
+  amount: string;
+  via: "direct" | "link";
+  link?: string;
+}
+
+export interface PayoutRecord {
+  id: string;
+  createdAt: string;
+  network: "mainnet" | "sepolia";
+  token: string;
+  total: string;
+  txHash?: string;
+  rows: PayoutRow[];
+}
+
+export interface SavedList {
+  name: string;
+  text: string;
+  updatedAt: string;
+}
+
+export type ClaimStatus = "claimed" | "unclaimed" | "unknown";
+
+type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
+
+const browserStorage = (): Storage | null => {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+};
+
+const readArray = <T>(key: string, storage: Storage | null): T[] => {
+  if (!storage) return [];
+  try {
+    const parsed = JSON.parse(storage.getItem(key) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeArray = (key: string, value: unknown[], storage: Storage | null) => {
+  if (!storage) return;
+  try {
+    storage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Convenience only: the payout itself already happened on-chain.
+  }
+};
+
+export const loadPayouts = (storage: Storage | null = browserStorage()): PayoutRecord[] => {
+  const records = readArray<PayoutRecord>(HISTORY_KEY, storage);
+  // Links issued before payout history existed, shown as one record.
+  const legacy = readArray<{ label: string; amount: string; link: string; createdAt?: string }>(LEGACY_LINKS_KEY, storage);
+  if (legacy.length === 0) return records;
+  const network = parseClaimLink(new URL(legacy[0].link, "https://x").hash)?.network ?? "sepolia";
+  return [
+    ...records,
+    {
+      id: "legacy-links",
+      createdAt: legacy[legacy.length - 1].createdAt ?? "",
+      network,
+      token: "",
+      total: "",
+      rows: legacy.map((item) => ({ label: item.label, address: "", amount: item.amount, via: "link" as const, link: item.link })),
+    },
+  ];
+};
+
+export const savePayout = (record: PayoutRecord, storage: Storage | null = browserStorage()) => {
+  const existing = readArray<PayoutRecord>(HISTORY_KEY, storage).filter((item) => item.id !== record.id);
+  writeArray(HISTORY_KEY, [record, ...existing].slice(0, MAX_RECORDS), storage);
+};
+
+export const loadSavedLists = (storage: Storage | null = browserStorage()): SavedList[] =>
+  readArray<SavedList>(SAVED_LISTS_KEY, storage);
+
+export const saveList = (name: string, text: string, storage: Storage | null = browserStorage()): SavedList[] => {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Name the list first.");
+  if (!text.trim()) throw new Error("The list is empty.");
+  const lists = loadSavedLists(storage).filter((list) => list.name.toLowerCase() !== trimmed.toLowerCase());
+  const next = [{ name: trimmed, text, updatedAt: new Date().toISOString() }, ...lists].slice(0, MAX_LISTS);
+  writeArray(SAVED_LISTS_KEY, next, storage);
+  return next;
+};
+
+export const deleteList = (name: string, storage: Storage | null = browserStorage()): SavedList[] => {
+  const next = loadSavedLists(storage).filter((list) => list.name !== name);
+  writeArray(SAVED_LISTS_KEY, next, storage);
+  return next;
+};
+
+/** Turns a past payout back into pasteable "recipient, amount" lines. */
+export const payoutToListText = (record: PayoutRecord): string =>
+  record.rows
+    .filter((row) => row.address || row.label)
+    .map((row) => `${/^[^\s,;]+$/.test(row.label) ? row.label : row.address}, ${row.amount.split(" ")[0]}`)
+    .join("\n");
+
+const csvCell = (value: string) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+/** One line per recipient, for accountants. Claim links are never exported. */
+export const payoutsToCsv = (records: PayoutRecord[], statuses: Record<string, ClaimStatus> = {}): string => {
+  const header = ["date", "network", "token", "recipient", "address", "amount", "method", "claim_status", "transaction"];
+  const lines = records.flatMap((record) =>
+    record.rows.map((row) => [
+      record.createdAt,
+      record.network,
+      record.token,
+      row.label,
+      row.address,
+      row.amount.split(" ")[0],
+      row.via === "link" ? "claim link" : "direct",
+      row.via === "link" ? (row.link ? statuses[row.link] ?? "unknown" : "unknown") : "",
+      record.txHash ?? "",
+    ].map(csvCell).join(",")),
+  );
+  return [header.join(","), ...lines].join("\n");
+};
+
+const shareText = (amount: string) => `You've been paid ${amount} privately with BrotherPay. Open this link to claim it:`;
+
+/** Telegram's share sheet lets the payer pick the private chat to send to. */
+export const telegramShareUrl = (link: string, amount: string) =>
+  `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText(amount))}`;
+
+/** Opens an X direct message draft, never a public post, since the link is the payment. */
+export const xDmUrl = (link: string, amount: string) =>
+  `https://x.com/messages/compose?text=${encodeURIComponent(`${shareText(amount)} ${link}`)}`;
+
+/**
+ * Reads whether a link's parked amount was claimed. The escrow's
+ * get_commitment returns (token, amount, claimed).
+ */
+export const readClaimStatus = async (
+  provider: Pick<RpcProvider, "callContract">,
+  escrow: string,
+  link: string,
+): Promise<ClaimStatus> => {
+  const details = parseClaimLink(new URL(link, "https://x").hash);
+  if (!details) return "unknown";
+  try {
+    const result = await provider.callContract({
+      contractAddress: escrow,
+      entrypoint: "get_commitment",
+      calldata: [claimCommitment(details.secret)],
+    });
+    if (result.length < 3 || BigInt(result[0]) === 0n) return "unknown";
+    return BigInt(result[result.length - 1]) === 1n ? "claimed" : "unclaimed";
+  } catch {
+    return "unknown";
+  }
+};
+
+export const newPayoutId = () => `${Date.now().toString(36)}-${num.toHex(Math.floor(Math.random() * 2 ** 32)).slice(2)}`;

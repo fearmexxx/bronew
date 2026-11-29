@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from "vitest";
+import { claimCommitment } from "./claimLinks";
+import {
+  HISTORY_KEY,
+  LEGACY_LINKS_KEY,
+  deleteList,
+  loadPayouts,
+  loadSavedLists,
+  payoutToListText,
+  payoutsToCsv,
+  readClaimStatus,
+  saveList,
+  savePayout,
+  telegramShareUrl,
+  xDmUrl,
+  type PayoutRecord,
+} from "./payoutStore";
+
+const memoryStorage = () => {
+  const data = new Map<string, string>();
+  return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+};
+
+const LINK = "https://app.test/#claim=0x1234&t=USDC&a=25&n=sepolia";
+
+const record: PayoutRecord = {
+  id: "p1",
+  createdAt: "2026-11-29T10:00:00.000Z",
+  network: "sepolia",
+  token: "USDC",
+  total: "75 USDC",
+  txHash: "0xabc",
+  rows: [
+    { label: "alice.stark", address: "0x1", amount: "50 USDC", via: "direct" },
+    { label: "bob, the mod", address: "0x2", amount: "25 USDC", via: "link", link: LINK },
+  ],
+};
+
+describe("payout history", () => {
+  it("saves newest first and replaces a record with the same id", () => {
+    const storage = memoryStorage();
+    savePayout(record, storage);
+    savePayout({ ...record, id: "p2" }, storage);
+    savePayout({ ...record, total: "80 USDC" }, storage);
+    expect(loadPayouts(storage).map((item) => [item.id, item.total])).toEqual([["p1", "80 USDC"], ["p2", "75 USDC"]]);
+  });
+
+  it("shows links issued before history existed as one record", () => {
+    const storage = memoryStorage();
+    storage.setItem(LEGACY_LINKS_KEY, JSON.stringify([{ label: "carol", amount: "5 USDC", link: LINK, createdAt: "2026-11-03" }]));
+    const [legacy] = loadPayouts(storage);
+    expect(legacy.id).toBe("legacy-links");
+    expect(legacy.rows).toEqual([{ label: "carol", address: "", amount: "5 USDC", via: "link", link: LINK }]);
+  });
+
+  it("survives corrupt or missing storage", () => {
+    const storage = memoryStorage();
+    storage.setItem(HISTORY_KEY, "{not json");
+    expect(loadPayouts(storage)).toEqual([]);
+    expect(loadPayouts(null)).toEqual([]);
+  });
+
+  it("exports CSV without claim links and with quoted cells", () => {
+    const csv = payoutsToCsv([record], { [LINK]: "claimed" });
+    expect(csv).not.toContain("claim=");
+    expect(csv.split("\n")).toEqual([
+      "date,network,token,recipient,address,amount,method,claim_status,transaction",
+      "2026-11-29T10:00:00.000Z,sepolia,USDC,alice.stark,0x1,50,direct,,0xabc",
+      '2026-11-29T10:00:00.000Z,sepolia,USDC,"bob, the mod",0x2,25,claim link,claimed,0xabc',
+    ]);
+  });
+
+  it("turns a payout back into a pasteable list", () => {
+    expect(payoutToListText(record)).toBe("alice.stark, 50\n0x2, 25");
+  });
+});
+
+describe("saved lists", () => {
+  it("saves, replaces by name and deletes", () => {
+    const storage = memoryStorage();
+    saveList("October KOLs", "a.stark, 1", storage);
+    saveList("october kols", "a.stark, 2", storage);
+    expect(loadSavedLists(storage).map((list) => [list.name, list.text])).toEqual([["october kols", "a.stark, 2"]]);
+    expect(deleteList("october kols", storage)).toEqual([]);
+  });
+
+  it("refuses empty names and lists", () => {
+    expect(() => saveList(" ", "a, 1", memoryStorage())).toThrow("Name the list");
+    expect(() => saveList("x", "  ", memoryStorage())).toThrow("empty");
+  });
+});
+
+describe("sharing", () => {
+  it("builds a Telegram share link and an X direct message draft", () => {
+    expect(telegramShareUrl(LINK, "25 USDC")).toMatch(/^https:\/\/t\.me\/share\/url\?url=https%3A%2F%2Fapp\.test%2F%23claim%3D0x1234/);
+    expect(xDmUrl(LINK, "25 USDC")).toMatch(/^https:\/\/x\.com\/messages\/compose\?text=/);
+    expect(decodeURIComponent(xDmUrl(LINK, "25 USDC"))).toContain(LINK);
+  });
+});
+
+describe("readClaimStatus", () => {
+  it("reads the claimed flag for the link's commitment", async () => {
+    const callContract = vi.fn().mockResolvedValue(["0x512", "0x17d7840", "0x1"]);
+    await expect(readClaimStatus({ callContract } as any, "0xe5c", LINK)).resolves.toBe("claimed");
+    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe5c", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234")] });
+  });
+
+  it("reports unclaimed, unknown commitments and failures", async () => {
+    await expect(readClaimStatus({ callContract: async () => ["0x512", "0x1", "0x0"] } as any, "0xe5c", LINK)).resolves.toBe("unclaimed");
+    await expect(readClaimStatus({ callContract: async () => ["0x0", "0x0", "0x0"] } as any, "0xe5c", LINK)).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: async () => { throw new Error("rpc"); } } as any, "0xe5c", LINK)).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: vi.fn() } as any, "0xe5c", "https://app.test/")).resolves.toBe("unknown");
+  });
+});
