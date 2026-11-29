@@ -371,7 +371,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         </div>
         <h2 className="text-3xl font-bold font-display text-white">Private Payments</h2>
         <p className="text-gray-400 max-w-2xl mx-auto">
-          Encrypted-note balances and STARK-proven transfers managed by your privacy-enabled wallet. Brother ID never receives your viewing key.
+          Encrypted-note balances and STARK-proven transfers managed by your privacy-enabled wallet. BrotherPay never receives your viewing key.
         </p>
       </div>
 
