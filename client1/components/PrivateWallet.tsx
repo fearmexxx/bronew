@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Shield, Lock, Unlock, Send, RefreshCw, ExternalLink, AlertTriangle, Copy, Check, Link2, UserPlus, Gift, BadgeCheck } from "lucide-react";
 import { CampaignPayout } from "./CampaignPayout";
 import { PayoutActivity } from "./PayoutActivity";
+import { HandleCard } from "./HandleCard";
 import { loadPayouts, newPayoutId, savePayout, type PayoutRecord } from "../src/payments/payoutStore";
 import { constants, num } from "starknet";
 import type { WALLET_API } from "@starknet-io/types-js";
@@ -454,12 +455,14 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         </div>
       )}
 
+      {isConnected && <HandleCard account={account} walletAddress={walletAddress} chainId={chainId} isPrivacyActivated={isPrivacyActivated} />}
+
       {isConnected && !isMainnet && isPrivacyActivated && (
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-3">
           <div className="flex gap-3">
             <BadgeCheck className="w-5 h-5 text-emerald-400 flex-none mt-0.5" />
             <div>
-              <p className="font-semibold text-white">Tell payers you can receive privately</p>
+              <p className="font-semibold text-white">Already have a .real name? Mark it ready too</p>
               <p className="text-xs text-gray-400 mt-1">Marks your .real name as ready, so payouts send to you directly instead of by claim link. It reveals only that this name has privacy turned on.</p>
             </div>
           </div>
@@ -486,7 +489,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
           <button onClick={handleShield} disabled={!canTransact} className="w-full py-4 rounded-xl bg-orange-500 text-black font-bold disabled:opacity-40 flex items-center justify-center gap-2"><Shield className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Shield with STRK20"}</button>
         </>}
         {activeTab === "send" && <>
-          <label className="block text-sm text-gray-300">Recipient .stark name, .real name, or Starknet address<input value={sendToDomain} onChange={(e) => { setSendToDomain(e.target.value); setResolvedRecipient(null); resolvedRecipientKeyRef.current = null; setActivationInviteLink(null); }} onBlur={() => void previewRecipient()} placeholder="alice.stark or 0x…" className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white" /></label>
+          <label className="block text-sm text-gray-300">Recipient @handle, .stark name, .real name, or Starknet address<input value={sendToDomain} onChange={(e) => { setSendToDomain(e.target.value); setResolvedRecipient(null); resolvedRecipientKeyRef.current = null; setActivationInviteLink(null); }} onBlur={() => void previewRecipient()} placeholder="@alice, alice.stark or 0x…" className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white" /></label>
           {isResolvingRecipient && <p className="text-xs text-gray-400">Resolving recipient…</p>}
           {resolvedRecipient && (
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-100 flex items-center justify-between gap-3">

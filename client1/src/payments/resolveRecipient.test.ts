@@ -5,6 +5,18 @@ import { resolveRecipient } from "./resolveRecipient";
 const ADDRESS = "0x123";
 
 describe("payment recipient resolver", () => {
+  it("resolves @handles on the connected network and carries readiness", async () => {
+    const lookupHandle = vi.fn().mockResolvedValue({ handle: "alice", address: ADDRESS, ready: true, network: "mainnet", issuedAt: 1 });
+    const result = await resolveRecipient("@Alice", constants.StarknetChainId.SN_MAIN, { lookupHandle });
+    expect(lookupHandle).toHaveBeenCalledWith("mainnet", "alice");
+    expect(result).toMatchObject({ label: "@alice", source: "brotherpay", network: "Mainnet", ready: true });
+  });
+
+  it("reports unregistered and malformed handles", async () => {
+    await expect(resolveRecipient("@nobody", constants.StarknetChainId.SN_SEPOLIA, { lookupHandle: async () => null })).rejects.toThrow(/not registered on Sepolia/);
+    await expect(resolveRecipient("@a", constants.StarknetChainId.SN_SEPOLIA, { lookupHandle: async () => null })).rejects.toThrow(/3 to 20/);
+  });
+
   it("accepts a direct address on the connected network", async () => {
     const result = await resolveRecipient(ADDRESS, constants.StarknetChainId.SN_MAIN);
     expect(result.source).toBe("address");

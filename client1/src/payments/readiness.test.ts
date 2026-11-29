@@ -24,8 +24,28 @@ describe("recipient readiness", () => {
 
   it("is unknown for names and addresses that cannot publish readiness", async () => {
     const getText = async () => shortString.encodeShortString("ready");
-    expect(await readReadiness({ ...realName, source: "starknet-id", label: "alice.stark" }, getText)).toBe("unknown");
-    expect(await readReadiness({ ...realName, source: "address", label: "0x1…" }, getText)).toBe("unknown");
+    const noHandle = async () => null;
+    expect(await readReadiness({ ...realName, source: "starknet-id", label: "alice.stark" }, getText, noHandle)).toBe("unknown");
+    expect(await readReadiness({ ...realName, source: "address", label: "0x1…" }, getText, noHandle)).toBe("unknown");
+  });
+
+  it("uses readiness from a BrotherPay handle without any lookup", async () => {
+    const fail = async () => { throw new Error("should not be called"); };
+    const viaHandle: ResolvedRecipient = { address: "0x1", label: "@alice", source: "brotherpay", network: "Mainnet", ready: true };
+    expect(await readReadiness(viaHandle, fail, fail)).toBe("ready");
+    expect(await readReadiness({ ...viaHandle, ready: false }, fail, fail)).toBe("unknown");
+  });
+
+  it("finds readiness for any address through a handle on the same network", async () => {
+    const lookups: string[][] = [];
+    const lookup = async (network: "mainnet" | "sepolia", address: string) => {
+      lookups.push([network, address]);
+      return { handle: "alice", address, ready: true, network, issuedAt: 1 };
+    };
+    const address: ResolvedRecipient = { address: "0x1", label: "0x1…", source: "address", network: "Mainnet" };
+    expect(await readReadiness(address, async () => "0x0", lookup)).toBe("ready");
+    expect(lookups).toEqual([["mainnet", "0x1"]]);
+    expect(await readReadiness(address, async () => "0x0", async () => { throw new Error("api down"); })).toBe("unknown");
   });
 
   it("builds the set_text call that publishes readiness", () => {
