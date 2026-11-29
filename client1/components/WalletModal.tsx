@@ -233,7 +233,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => {
 
                 <div className="p-8 pt-4 border-t border-white/5 bg-white/[0.02]">
                     <p className="text-[10px] leading-relaxed text-gray-500 text-center">
-                        By connecting a wallet, you agree to <a href="#" className="text-[#00c6ff] font-bold hover:underline font-display tracking-tight border-b border-[#00c6ff]/0 hover:border-[#00c6ff]">BROTHER ID terms & conditions</a> and acknowledge that you have read and understood the <a href="#" className="text-[#00c6ff] font-bold hover:underline font-display tracking-tight border-b border-[#00c6ff]/0 hover:border-[#00c6ff]">BROTHER ID Protocol Disclaimer</a>.
+                        By connecting a wallet, you agree to <a href="#" className="text-[#00c6ff] font-bold hover:underline font-display tracking-tight border-b border-[#00c6ff]/0 hover:border-[#00c6ff]">BrotherPay terms & conditions</a> and acknowledge that you have read and understood the <a href="#" className="text-[#00c6ff] font-bold hover:underline font-display tracking-tight border-b border-[#00c6ff]/0 hover:border-[#00c6ff]">BrotherPay disclaimer</a>.
                     </p>
                 </div>
             </div>

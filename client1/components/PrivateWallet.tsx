@@ -538,7 +538,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       )}
       {txHash && <a href={voyagerTxUrl(chainId, txHash)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-sm text-orange-400 hover:text-orange-300">View privacy transaction <ExternalLink className="w-4 h-4" /></a>}
       <p className="text-xs text-center text-gray-500">Direct addresses and `.stark` names resolve on the connected network. `.real` is a Sepolia-only beta and is blocked for Mainnet payments.</p>
-      <p className="text-xs text-center text-gray-600">The former Brother Identity escrow remains deployed for historical withdrawals but is not used by this STRK20 interface.</p>
+      <p className="text-xs text-center text-gray-600">The former Brother ID escrow remains deployed for historical withdrawals but is not used by this STRK20 interface.</p>
     </div>
   );
 };

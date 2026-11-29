@@ -85,6 +85,6 @@ export const resolveRecipient = async (
 export const recipientSourceLabel = (source: RecipientSource): string => ({
   address: "Direct address",
   "starknet-id": "Starknet ID",
-  "brother-id": "Brother ID beta",
+  "brother-id": ".real name (beta)",
   brotherpay: "BrotherPay handle",
 })[source];
