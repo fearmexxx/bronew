@@ -1,16 +1,21 @@
 import { constants, num, shortString, validateAndParseAddress } from "starknet";
 import { BNS_CONTRACT_ADDRESS, provider, providerForChain } from "../constants";
+import { fetchHandle } from "../handles/client";
+import { networkForChain, validateHandle, type HandleRecord } from "../handles/handle";
 
-export type RecipientSource = "address" | "starknet-id" | "brother-id";
+export type RecipientSource = "address" | "starknet-id" | "brother-id" | "brotherpay";
 
 export interface ResolvedRecipient {
   address: string;
   label: string;
   source: RecipientSource;
   network: "Mainnet" | "Sepolia";
+  /** Readiness from a BrotherPay handle, when the recipient was found through one. */
+  ready?: boolean;
 }
 
 interface ResolverDependencies {
+  lookupHandle?: (network: "mainnet" | "sepolia", handle: string) => Promise<HandleRecord | null>;
   resolveStarkName?: (name: string, chainId?: string) => Promise<string>;
   resolveBrotherName?: (name: string) => Promise<string>;
 }
@@ -29,7 +34,15 @@ export const resolveRecipient = async (
   dependencies: ResolverDependencies = {},
 ): Promise<ResolvedRecipient> => {
   const input = rawInput.trim().toLowerCase();
-  if (!input) throw new Error("Enter a Starknet address, .stark name, or .real name.");
+  if (!input) throw new Error("Enter a Starknet address, @handle, .stark name, or .real name.");
+
+  if (input.startsWith("@")) {
+    const handle = validateHandle(input);
+    const network = networkForChain(chainId);
+    const record = await (dependencies.lookupHandle ?? fetchHandle)(network, handle);
+    if (!record) throw new Error(`@${handle} is not registered on ${networkLabel(chainId)}.`);
+    return { address: assertResolvedAddress(record.address, `@${handle}`), label: `@${handle}`, source: "brotherpay", network: networkLabel(chainId), ready: record.ready };
+  }
 
   if (input.startsWith("0x")) {
     const address = assertResolvedAddress(input, "The recipient address");
@@ -66,11 +79,12 @@ export const resolveRecipient = async (
     return { address, label: input, source: "brother-id", network: "Sepolia" };
   }
 
-  throw new Error("Unknown recipient format. Use a .stark name, .real name, or full 0x Starknet address.");
+  throw new Error("Unknown recipient format. Use an @handle, a .stark or .real name, or a full 0x Starknet address.");
 };
 
 export const recipientSourceLabel = (source: RecipientSource): string => ({
   address: "Direct address",
   "starknet-id": "Starknet ID",
-  "brother-id": "Brother ID beta",
+  "brother-id": ".real name (beta)",
+  brotherpay: "BrotherPay handle",
 })[source];

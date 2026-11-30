@@ -6,10 +6,10 @@ export const STRK_TOKEN_ADDRESS =
 const SEPOLIA_NODE_URL =
   (import.meta as any).env?.VITE_STARKNET_SEPOLIA_RPC ||
   (import.meta as any).env?.VITE_STARKNET_RPC ||
-  "https://api.cartridge.gg/x/starknet/sepolia";
+  "https://starknet-sepolia-rpc.publicnode.com";
 const MAINNET_NODE_URL =
   (import.meta as any).env?.VITE_STARKNET_MAINNET_RPC ||
-  "https://api.cartridge.gg/x/starknet/mainnet";
+  "https://starknet-rpc.publicnode.com";
 
 export const sepoliaProvider = new RpcProvider({ nodeUrl: SEPOLIA_NODE_URL });
 export const mainnetProvider = new RpcProvider({ nodeUrl: MAINNET_NODE_URL });

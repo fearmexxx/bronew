@@ -75,7 +75,7 @@ export const StarknetProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       walletV6.supportedSpecs(connector.wallet).catch(() => []),
     ]);
     if (!isSupportedChain(nextChainId)) {
-      throw new Error("Brother ID supports Starknet Mainnet and Sepolia.");
+      throw new Error("BrotherPay supports Starknet Mainnet and Sepolia.");
     }
     setAccount(walletAccount);
     setAddress(nextAddress);
@@ -103,7 +103,7 @@ export const StarknetProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } else {
       const accepted = await walletV6.switchStarknetChain(activeConnector.wallet, nextChainId);
       if (!accepted) {
-        throw new Error(`${activeConnector.name} did not approve the network switch. Change the network inside the wallet, then return to Brother ID.`);
+        throw new Error(`${activeConnector.name} did not approve the network switch. Change the network inside the wallet, then return to BrotherPay.`);
       }
     }
 
