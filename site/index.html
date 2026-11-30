@@ -150,6 +150,7 @@
         <a href="#how">How it works</a>
         <a href="#features">Features</a>
         <a href="#privacy">Privacy</a>
+        <a href="#quantum">Quantum-safe</a>
         <a href="#roadmap">Roadmap</a>
       </div>
       <a class="btn btn-primary" data-app href="https://bronew.vercel.app/">Open app</a>
@@ -237,6 +238,35 @@
       </div>
     </section>
 
+    <section id="quantum">
+      <div class="wrap">
+        <p class="kicker">Post-quantum, preview</p>
+        <h2>A vault a quantum computer can't open</h2>
+        <p class="sub">Starknet's proofs are hash-based, and every Starknet account is a smart contract. That lets a BrotherPay vault sign with Falcon-512, a post-quantum signature, instead of the ECDSA key a future quantum computer could forge.</p>
+        <div class="split">
+          <div class="card">
+            <h3>What the vault protects</h3>
+            <ul>
+              <li>Only the Falcon-512 key can move funds out of the vault</li>
+              <li>Anyone can pay into it from a normal wallet</li>
+              <li>Check any address in the app to see whether it is quantum-safe</li>
+            </ul>
+          </div>
+          <div class="card visible">
+            <h3>Not yet</h3>
+            <ul>
+              <li>Vault balances are public, not STRK20-private</li>
+              <li>Built on OpenZeppelin's experimental, unaudited accounts, so testnet only</li>
+              <li>Signing from the vault happens outside the browser for now</li>
+            </ul>
+          </div>
+        </div>
+        <div class="hero-cta">
+          <a class="btn btn-primary" data-app href="https://bronew.vercel.app/?view=vault">Check an address</a>
+        </div>
+      </div>
+    </section>
+
     <section id="roadmap">
       <div class="wrap">
         <p class="kicker">Roadmap</p>
@@ -244,7 +274,7 @@
         <div class="roadmap">
           <div class="stage now"><div class="when">Now<small>Sepolia beta</small></div><p>Campaign payouts, claim links and ready handles on Sepolia with pilot projects. Private USDC transfers on Mainnet.</p></div>
           <div class="stage"><div class="when">Next<small>Mainnet beta</small></div><p>Claim links on Mainnet after an external review of the escrow, with sponsored setup for recipients and per-payout pricing.</p></div>
-          <div class="stage"><div class="when">Later<small>Open the layer</small></div><p>Earnings cards, the public resolver API, and integrations with wallets and payroll apps.</p></div>
+          <div class="stage"><div class="when">Later<small>Open the layer</small></div><p>Earnings cards, the public resolver API, integrations with wallets and payroll apps, and quantum-safe vaults on Mainnet once the accounts are audited.</p></div>
         </div>
       </div>
     </section>

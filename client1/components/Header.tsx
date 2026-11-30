@@ -72,6 +72,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
                         <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
                         <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
                         <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
+                        <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>
                     </div>
                 </div>
 
@@ -126,6 +127,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
                 <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
                 <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
                 <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
+                        <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>
             </div>
         </header>
     );
