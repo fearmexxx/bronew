@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import RegistrationModal from './RegistrationModal';
-import AuctionList from './AuctionList';
-import StartAuctionModal from './StartAuctionModal';
-import TokenChart from './TokenChart';
 import { useBns } from '../src/hooks/useBns';
 import { toast } from 'react-hot-toast';
 
@@ -49,9 +46,6 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [domainToRegister, setDomainToRegister] = useState('');
-    const [activeTab, setActiveTab] = useState('search');
-    const [isStartAuctionModalOpen, setIsStartAuctionModalOpen] = useState(false);
-    const [domainToAuction, setDomainToAuction] = useState('');
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -121,11 +115,6 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
         setIsModalOpen(true);
     };
 
-    const handleAuctionClick = (domain: string) => {
-        setDomainToAuction(domain);
-        setIsStartAuctionModalOpen(true);
-    };
-
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setSearchTerm(value);
@@ -152,30 +141,9 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
 
     return (
         <div className="w-full">
-            {/* Soft Minimal Tabs */}
-            <div className="flex justify-center mb-6">
-                <div className="flex gap-8 border-b border-white/5 px-8 pb-px">
-                    {['search', 'auctions', 'stats'].map((tab) => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`pb-4 text-sm font-medium transition-all duration-300 capitalize relative ${activeTab === tab
-                                ? 'text-white'
-                                : 'text-gray-500 hover:text-gray-300'
-                                }`}
-                        >
-                            {tab}
-                            {activeTab === tab && (
-                                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-white shadow-[0_0_10px_white]"></span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
             {/* Main Content Area */}
             <div className="relative min-h-[400px]">
-                {activeTab === 'search' && (
+                {(
                     <div className="animate-fade-in max-w-2xl mx-auto">
                         <div className="relative group z-30" ref={searchContainerRef}>
                             {/* Floating Search Input - Less "Boxy" */}
@@ -298,9 +266,6 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                                                 <button className="flex-1 py-3 bg-white/5 border border-white/5 text-white rounded-xl hover:bg-white/10 transition-colors text-sm">
                                                     View Details
                                                 </button>
-                                                <button onClick={() => handleAuctionClick(searchResult.domain)} className="flex-1 py-3 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-xl hover:bg-blue-500/20 transition-colors text-sm">
-                                                    Make Offer
-                                                </button>
                                             </div>
                                         )}
                                     </div>
@@ -327,16 +292,6 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                         )}
                     </div>
                 )}
-                {activeTab === 'auctions' && (
-                    <div className="animate-fade-in glass-panel p-6 rounded-3xl">
-                        <AuctionList />
-                    </div>
-                )}
-                {activeTab === 'stats' && (
-                    <div className="animate-fade-in glass-panel p-6 rounded-3xl">
-                        <TokenChart />
-                    </div>
-                )}
             </div>
 
             {isModalOpen && (
@@ -346,7 +301,6 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                     onViewProfile={onViewProfile}
                 />
             )}
-            {isStartAuctionModalOpen && <StartAuctionModal domainName={domainToAuction} onClose={() => setIsStartAuctionModalOpen(false)} />}
         </div>
     );
 };

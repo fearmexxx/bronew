@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
 import DomainList from './DomainList';
-import AuctionHistoryList from './AuctionHistoryList';
-import Settings from './Settings';
-import Governance from './Governance';
 import EditProfileModal from './EditProfileModal';
 import { useBns } from '../src/hooks/useBns';
 import { useAccount } from '../src/starknet/StarknetProvider';
@@ -19,7 +16,6 @@ interface ProfileProps {
 }
 
 const Profile: React.FC<ProfileProps> = ({ walletAddress }) => {
-    const [activeTab, setActiveTab] = useState('domains');
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [primaryDomain, setPrimaryDomain] = useState<string | null>(null);
     const [profile, setProfile] = useState<{
@@ -149,20 +145,9 @@ const Profile: React.FC<ProfileProps> = ({ walletAddress }) => {
                 </div>
             </div>
 
-            <div className="flex justify-start mb-4 sm:mb-6 border-b-2 border-gray-800 overflow-x-auto">
-                <div className="flex min-w-0">
-                    <button onClick={() => setActiveTab('domains')} className={`px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-sm sm:text-base md:text-lg font-semibold transition-colors whitespace-nowrap ${activeTab === 'domains' ? 'text-white border-b-2 border-[#00c6ff]' : 'text-gray-500 hover:text-gray-300'}`}>My Domains</button>
-                    <button onClick={() => setActiveTab('auctions')} className={`px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-sm sm:text-base md:text-lg font-semibold transition-colors whitespace-nowrap ${activeTab === 'auctions' ? 'text-white border-b-2 border-[#00c6ff]' : 'text-gray-500 hover:text-gray-300'}`}>Auction History</button>
-                    <button onClick={() => setActiveTab('governance')} className={`px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-sm sm:text-base md:text-lg font-semibold transition-colors whitespace-nowrap ${activeTab === 'governance' ? 'text-white border-b-2 border-[#00c6ff]' : 'text-gray-500 hover:text-gray-300'}`}>Governance</button>
-                    <button onClick={() => setActiveTab('settings')} className={`px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 text-sm sm:text-base md:text-lg font-semibold transition-colors whitespace-nowrap ${activeTab === 'settings' ? 'text-white border-b-2 border-[#00c6ff]' : 'text-gray-500 hover:text-gray-300'}`}>Settings</button>
-                </div>
-            </div>
-
             <div className="animate-fade-in">
-                {activeTab === 'domains' && <DomainList />}
-                {activeTab === 'auctions' && <AuctionHistoryList />}
-                {activeTab === 'governance' && <Governance />}
-                {activeTab === 'settings' && <Settings />}
+                <h2 className="mb-4 text-lg font-semibold text-white">My names</h2>
+                <DomainList />
             </div>
 
             {isEditModalOpen && (
