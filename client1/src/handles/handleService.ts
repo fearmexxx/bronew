@@ -13,6 +13,8 @@ import type { TypedData } from "starknet";
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
+  /** Writes only if the key is free; false when someone else got there first. */
+  setIfAbsent(key: string, value: string): Promise<boolean>;
   del(key: string): Promise<void>;
 }
 
@@ -47,8 +49,11 @@ export const lookupHandle = async (store: KeyValueStore, network: HandleNetwork,
   parseRecord(await store.get(handleKey(network, normalizeHandle(handle))));
 
 export const lookupAddress = async (store: KeyValueStore, network: HandleNetwork, address: string) => {
-  const handle = await store.get(addressKey(network, normalizeAddress(address)));
-  return handle ? lookupHandle(store, network, handle) : null;
+  const normalized = normalizeAddress(address);
+  const handle = await store.get(addressKey(network, normalized));
+  const record = handle ? await lookupHandle(store, network, handle) : null;
+  // A stale pointer (the handle moved to another address) must not vouch for this one.
+  return record && record.address === normalized ? record : null;
 };
 
 /**
@@ -90,11 +95,18 @@ export const claimHandle = async (
   }
   if (!valid) throw new HandleError("The wallet signature doesn't match this address.", 401);
 
-  const previous = await store.get(addressKey(claim.network, address));
-  if (previous && previous !== handle) await store.del(handleKey(claim.network, previous));
-
   const record: HandleRecord = { handle, address, ready: claim.ready, network: claim.network, issuedAt: claim.issuedAt };
-  await store.set(handleKey(claim.network, handle), JSON.stringify(record));
+  if (existing) {
+    await store.set(handleKey(claim.network, handle), JSON.stringify(record));
+  } else if (!(await store.setIfAbsent(handleKey(claim.network, handle), JSON.stringify(record)))) {
+    throw new HandleError(`@${handle} is already taken.`, 409);
+  }
+
+  const previous = await store.get(addressKey(claim.network, address));
+  if (previous && previous !== handle) {
+    const old = await lookupHandle(store, claim.network, previous);
+    if (old?.address === address) await store.del(handleKey(claim.network, previous));
+  }
   await store.set(addressKey(claim.network, address), handle);
   return record;
 };

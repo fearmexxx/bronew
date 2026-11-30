@@ -26,6 +26,7 @@ export const HandleCard: React.FC<HandleCardProps> = ({ account, walletAddress, 
     let cancelled = false;
     setCurrent(null);
     setMessage(null);
+    setInput("");
     if (!walletAddress) return;
     fetchHandleForAddress(network, walletAddress)
       .then((record) => {

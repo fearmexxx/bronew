@@ -61,6 +61,12 @@ export const CampaignPayout: React.FC<CampaignPayoutProps> = ({ token, chainId, 
   const [isChecking, setIsChecking] = useState(false);
   const [useClaimLinks, setUseClaimLinks] = useState(true);
 
+  // Amounts were parsed with the old token's decimals and names resolved on
+  // the old network, so a token or network switch invalidates the check.
+  useEffect(() => {
+    setPrepared(null);
+  }, [token.symbol, token.decimals, chainId]);
+
   const checkRecipients = async () => {
     setIsChecking(true);
     try {

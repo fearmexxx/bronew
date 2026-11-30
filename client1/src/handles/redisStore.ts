@@ -30,6 +30,7 @@ export const redisStoreFromEnv = (env: Record<string, string | undefined> = proc
     set: async (key, value) => {
       await command(["SET", key, value]);
     },
+    setIfAbsent: async (key, value) => (await command(["SET", key, value, "NX"])) === "OK",
     del: async (key) => {
       await command(["DEL", key]);
     },

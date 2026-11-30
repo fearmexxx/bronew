@@ -1,3 +1,4 @@
+import { normalizeAddress } from "./handle";
 import { describe, expect, it } from "vitest";
 import { ec, typedData as snip12, type TypedData } from "starknet";
 import { claimHandle, lookupAddress, lookupHandle, type KeyValueStore, type SignatureVerifier } from "./handleService";
@@ -9,6 +10,11 @@ const memoryStore = (): KeyValueStore & { data: Map<string, string> } => {
     data,
     get: async (key) => data.get(key) ?? null,
     set: async (key, value) => void data.set(key, value),
+    setIfAbsent: async (key, value) => {
+      if (data.has(key)) return false;
+      data.set(key, value);
+      return true;
+    },
     del: async (key) => void data.delete(key),
   };
 };
@@ -78,6 +84,26 @@ describe("handles", () => {
     await expect(
       claimHandle(store, verify, sign(ALICE, { handle: "alice", ready: false, network: "mainnet", issuedAt: NOW }), NOW + 3600),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("gives a handle to only one of two simultaneous claims", async () => {
+    const store = memoryStore();
+    const results = await Promise.allSettled([
+      claimHandle(store, verify, sign(ALICE, { handle: "alice", ready: false, network: "mainnet", issuedAt: NOW }), NOW),
+      claimHandle(store, verify, sign(BOB, { handle: "alice", ready: true, network: "mainnet", issuedAt: NOW }), NOW),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const owner = (await lookupHandle(store, "mainnet", "alice"))!.address;
+    const loser = owner === (await lookupAddress(store, "mainnet", ALICE))?.address ? BOB : ALICE;
+    expect(await lookupAddress(store, "mainnet", loser)).toBeNull();
+  });
+
+  it("ignores an address pointer whose handle now belongs to someone else", async () => {
+    const store = memoryStore();
+    await claimHandle(store, verify, sign(BOB, { handle: "alice", ready: true, network: "mainnet", issuedAt: NOW }), NOW);
+    store.data.set(`bp:address:mainnet:${normalizeAddress(ALICE)}`, "alice");
+    expect(await lookupAddress(store, "mainnet", ALICE)).toBeNull();
+    expect((await lookupAddress(store, "mainnet", BOB))?.handle).toBe("alice");
   });
 
   it("releases the old handle when an address claims a new one", async () => {

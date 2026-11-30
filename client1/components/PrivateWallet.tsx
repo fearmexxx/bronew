@@ -3,7 +3,7 @@ import { Shield, Lock, Unlock, Send, RefreshCw, ExternalLink, AlertTriangle, Cop
 import { CampaignPayout } from "./CampaignPayout";
 import { PayoutActivity } from "./PayoutActivity";
 import { HandleCard } from "./HandleCard";
-import { loadPayouts, markRefunded, newPayoutId, savePayout, type PayoutRecord, type PayoutRow } from "../src/payments/payoutStore";
+import { deletePayout, loadPayouts, markRefunded, newPayoutId, savePayout, type PayoutRecord, type PayoutRow } from "../src/payments/payoutStore";
 import { constants, num } from "starknet";
 import type { WALLET_API } from "@starknet-io/types-js";
 import { useAccount } from "../src/starknet/StarknetProvider";
@@ -23,6 +23,14 @@ interface PrivateWalletProps {
   initialActivationInvite?: boolean;
   initialClaim?: ClaimLinkDetails;
 }
+
+const recipientType = (source: ResolvedRecipient["source"]) =>
+  source === "starknet-id" ? "starknet_id" as const
+    : source === "brother-id" ? "brother_id" as const
+      : source === "brotherpay" ? "brotherpay_handle" as const
+        : "address" as const;
+
+const isUserRejection = (error: any) => /reject|cancel|denied|declined/i.test(error?.message || String(error));
 
 const privacyError = (error: any): string => {
   const message = error?.message || error?.toString?.() || String(error);
@@ -76,7 +84,9 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     }
   }, [initialRecipient]);
 
+  const balanceRequestRef = useRef(0);
   const loadPrivateBalance = useCallback(async () => {
+    const request = ++balanceRequestRef.current;
     if (!account || !isPrivacyCapable) {
       setPrivateBalance(0n);
       return;
@@ -84,6 +94,8 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     setIsRefreshing(true);
     try {
       const balances = await account.strk20Balances([tokenAddress]);
+      // A token switch started a newer request; this answer is for the old token.
+      if (request !== balanceRequestRef.current) return;
       const entry: any = balances?.[0];
       setPrivateBalance(entry ? num.toBigInt(entry.balance ?? entry.amount ?? entry[1] ?? 0) : 0n);
       setNeedsPrivacyActivation(false);
@@ -93,12 +105,13 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         trackFunnel("privacy_activated", { network: isMainnet ? "mainnet" : "sepolia" });
       }
     } catch (error: any) {
+      if (request !== balanceRequestRef.current) return;
       setNeedsPrivacyActivation(/NOT_REGISTERED/i.test(error?.message || String(error)));
       setIsPrivacyActivated(false);
       setStatusMsg(privacyError(error));
       setPrivateBalance(0n);
     } finally {
-      setIsRefreshing(false);
+      if (request === balanceRequestRef.current) setIsRefreshing(false);
     }
   }, [account, isMainnet, isPrivacyCapable, tokenAddress]);
 
@@ -110,12 +123,13 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     void loadPrivateBalance();
   }, [loadPrivateBalance, walletAddress]);
 
-  const submit = async (actions: WALLET_API.STRK20_ACTION[], pendingMessage: string) => {
+  const submit = async (actions: WALLET_API.STRK20_ACTION[], pendingMessage: string, onSent?: (transactionHash: string) => void) => {
     if (!isConnected || !account) throw new Error("Connect a Starknet wallet first.");
     if (!isPrivacyCapable) throw new Error("Connect a wallet supporting STRK20 Wallet API v0.10.3.");
     setStatusMsg(pendingMessage);
     const response = await account.strk20InvokeTransaction(actions);
     setTxHash(response.transaction_hash);
+    onSent?.(response.transaction_hash);
     setStatusMsg("Privacy proof submitted. Waiting for Starknet confirmation…");
     await providerForChain(chainId).waitForTransaction(response.transaction_hash, { retries: 400, retryInterval: 3000 });
     // The transfer is already confirmed here; a corrupted or blocked local
@@ -183,7 +197,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       setStatusMsg(`Privately transferred ${sendAmount} ${symbol} to ${resolved.label}.`);
       trackFunnel("private_send_confirmed", {
         network: isMainnet ? "mainnet" : "sepolia",
-        recipient_type: resolved.source === "starknet-id" ? "starknet_id" : resolved.source === "brother-id" ? "brother_id" : "address",
+        recipient_type: recipientType(resolved.source),
       });
     } catch (error: any) {
       if (/NOT_REGISTERED/i.test(error?.message || String(error))) {
@@ -201,8 +215,43 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     if (total > privateBalance) throw new Error(`Insufficient private ${symbol} balance for this payout.`);
     if (plan.links.length > 0 && !escrowAddress) throw new Error("Claim links are not available on this network.");
     setActivationInviteLink(null);
+    if (plan.links.length > 0 && escrowAddress) {
+      // The escrow refuses links above its per-token cap; catch that before any proof is generated.
+      const [cap] = await providerForChain(chainId).callContract({ contractAddress: escrowAddress, entrypoint: "max_amount", calldata: [tokenAddress] });
+      const tooLarge = plan.links.filter((row) => row.amount > BigInt(cap ?? 0));
+      if (BigInt(cap ?? 0) === 0n) throw new Error(`Claim links don't accept ${symbol} on this network yet.`);
+      if (tooLarge.length > 0) {
+        throw new Error(`Claim links are capped at ${formatTokenAmount(BigInt(cap), token.decimals)} ${symbol} each. Lower the amount for ${tooLarge.map((row) => row.recipient.label).join(", ")}, or ask them to activate privacy so they can be paid directly.`);
+      }
+    }
     const expiresAt = Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS;
     const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), refundSecret: newClaimSecret(), amount: row.amount, expiresAt }));
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const network = isMainnet ? "mainnet" : "sepolia";
+    const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: 2, expiresAt }), refundSecret: entry.refundSecret }]));
+    const record: PayoutRecord = {
+      id: newPayoutId(),
+      createdAt: new Date().toISOString(),
+      network,
+      token: symbol,
+      total: `${formatTokenAmount(total, token.decimals)} ${symbol}`,
+      pending: true,
+      rows: rows.map((row) => ({
+        label: row.recipient.label,
+        address: row.recipient.address,
+        amount: `${formatTokenAmount(row.amount, token.decimals)} ${symbol}`,
+        via: linkFor.has(row) ? "link" as const : "direct" as const,
+        ...(linkFor.has(row) ? { ...linkFor.get(row)!, expiresAt } : {}),
+      })),
+    };
+    // Claim and refund secrets exist only here. Save them before the wallet
+    // sends anything, so a closed tab or a lost confirmation can't strand the funds.
+    const saved = savePayout(record);
+    if (linkEntries.length > 0 && !saved) {
+      throw new Error("This browser won't save payout history (storage is full or blocked), so claim links would be lost. Free up site storage or leave private browsing, then try again.");
+    }
+    setPayouts(loadPayouts());
+    let sent = false;
     try {
       const payoutTx = await submit(
         [
@@ -210,35 +259,25 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
           ...(escrowAddress ? parkClaimLinksActions(tokenAddress, escrowAddress, linkEntries) : []),
         ],
         `Confirm one private payout to ${rows.length} recipient${rows.length === 1 ? "" : "s"}. Recipients and amounts are protected by STRK20…`,
+        (transactionHash) => {
+          sent = true;
+          savePayout({ ...record, txHash: transactionHash });
+        },
       );
-      const base = `${window.location.origin}${window.location.pathname}`;
-      const network = isMainnet ? "mainnet" : "sepolia";
-      const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: 2, expiresAt }), refundSecret: entry.refundSecret }]));
-      const record: PayoutRecord = {
-        id: newPayoutId(),
-        createdAt: new Date().toISOString(),
-        network,
-        token: symbol,
-        total: `${formatTokenAmount(total, token.decimals)} ${symbol}`,
-        txHash: payoutTx,
-        rows: rows.map((row) => ({
-          label: row.recipient.label,
-          address: row.recipient.address,
-          amount: `${formatTokenAmount(row.amount, token.decimals)} ${symbol}`,
-          via: linkFor.has(row) ? "link" as const : "direct" as const,
-          ...(linkFor.has(row) ? { ...linkFor.get(row)!, expiresAt } : {}),
-        })),
-      };
-      savePayout(record);
+      savePayout({ ...record, txHash: payoutTx, pending: false });
       setPayouts(loadPayouts());
       const issuedCount = linkEntries.length;
       setStatusMsg(`Privately paid ${formatTokenAmount(total, token.decimals)} ${symbol} to ${rows.length} recipient${rows.length === 1 ? "" : "s"} in one transaction.${issuedCount ? ` Send each claim link from Payout history below to its recipient, in a private message.` : ""}`);
       trackFunnel("campaign_payout_confirmed", { network: isMainnet ? "mainnet" : "sepolia" });
     } catch (error: any) {
+      // Keep the record unless the wallet clearly never sent it: its links may hold funds.
+      if (!sent && (isUserRejection(error) || /NOT_REGISTERED/i.test(error?.message || String(error)))) deletePayout(record.id);
+      setPayouts(loadPayouts());
       if (/NOT_REGISTERED/i.test(error?.message || String(error))) {
         setActivationInviteLink(`${window.location.origin}${window.location.pathname}?invite=1`);
         throw new Error("At least one directly paid recipient has not activated STRK20 privacy, so the wallet could not build the payout and nothing was submitted. Turn on claim links, or share the activation invite below and retry.");
       }
+      if (sent) throw new Error(`The payout was sent, but its confirmation could not be read (${error?.message || error}). Its claim links are saved in Payout history; use Check claims there in a few minutes.`);
       throw error;
     }
   });
@@ -301,7 +340,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       resolvedRecipientKeyRef.current = key;
       trackFunnel("recipient_resolved", {
         network: resolved.network === "Mainnet" ? "mainnet" : "sepolia",
-        recipient_type: resolved.source === "starknet-id" ? "starknet_id" : resolved.source === "brother-id" ? "brother_id" : "address",
+        recipient_type: recipientType(resolved.source),
       });
       return resolved;
     } finally {
@@ -549,7 +588,8 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         escrowFor={(version) => claimEscrowAddress(chainId, version)}
         onReclaim={handleReclaim}
         canReclaim={canTransact && isPrivacyActivated}
-        onReuse={(text) => {
+        onReuse={(text, reuseToken) => {
+          if (reuseToken in PAYMENT_TOKENS) setTokenSymbol(reuseToken as PaymentTokenSymbol);
           setPrefillList({ text, nonce: Date.now() });
           setActiveTab("payout");
           window.scrollTo({ top: 0, behavior: "smooth" });

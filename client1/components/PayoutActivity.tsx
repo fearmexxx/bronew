@@ -20,7 +20,7 @@ interface PayoutActivityProps {
   escrowFor: (version: ClaimLinkVersion) => string | null;
   onReclaim: (row: PayoutRow, record: PayoutRecord) => void;
   canReclaim: boolean;
-  onReuse: (listText: string) => void;
+  onReuse: (listText: string, token: string) => void;
 }
 
 const STATUS_STYLE: Record<ClaimStatus, string> = {
@@ -122,8 +122,11 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
       {visible.map((record) => (
         <div key={record.id} className="rounded-xl border border-white/10 divide-y divide-white/5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-gray-300">
-            <span>{formatDate(record.createdAt)}{record.total ? ` · ${record.total}` : ""} · {record.rows.length} recipient{record.rows.length === 1 ? "" : "s"}</span>
-            <button onClick={() => onReuse(payoutToListText(record))} className="text-xs text-orange-300 hover:text-orange-200 flex items-center gap-1">
+            <span>
+              {formatDate(record.createdAt)}{record.total ? ` · ${record.total}` : ""} · {record.rows.length} recipient{record.rows.length === 1 ? "" : "s"}
+              {record.pending && <span className="ml-2 rounded-full border border-amber-400/30 px-2 py-0.5 text-xs text-amber-200" title="Saved before sending. If the wallet sent it, Check claims will show its links.">Not confirmed</span>}
+            </span>
+            <button onClick={() => onReuse(payoutToListText(record), record.token)} className="text-xs text-orange-300 hover:text-orange-200 flex items-center gap-1">
               <Repeat className="w-3.5 h-3.5" />Pay this list again
             </button>
           </div>

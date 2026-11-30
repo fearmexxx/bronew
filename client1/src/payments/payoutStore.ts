@@ -31,6 +31,8 @@ export interface PayoutRecord {
   token: string;
   total: string;
   txHash?: string;
+  /** Saved before sending so claim links survive a closed tab; cleared once confirmed. */
+  pending?: boolean;
   rows: PayoutRow[];
 }
 
@@ -62,12 +64,13 @@ const readArray = <T>(key: string, storage: Storage | null): T[] => {
   }
 };
 
-const writeArray = (key: string, value: unknown[], storage: Storage | null) => {
-  if (!storage) return;
+const writeArray = (key: string, value: unknown[], storage: Storage | null): boolean => {
+  if (!storage) return false;
   try {
     storage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Convenience only: the payout itself already happened on-chain.
+    return false;
   }
 };
 
@@ -99,9 +102,23 @@ export const markRefunded = (link: string, storage: Storage | null = browserStor
   writeArray(HISTORY_KEY, records, storage);
 };
 
-export const savePayout = (record: PayoutRecord, storage: Storage | null = browserStorage()) => {
-  const existing = readArray<PayoutRecord>(HISTORY_KEY, storage).filter((item) => item.id !== record.id);
-  writeArray(HISTORY_KEY, [record, ...existing].slice(0, MAX_RECORDS), storage);
+const holdsLinks = (record: PayoutRecord) => record.rows.some((row) => row.link && !row.refunded);
+
+/**
+ * Saves a payout, newest first. Records holding claim links are never
+ * evicted, because the link and refund secrets exist nowhere else. Returns
+ * false when the browser refused the write, so the caller can show the
+ * links instead.
+ */
+export const savePayout = (record: PayoutRecord, storage: Storage | null = browserStorage()): boolean => {
+  const all = [record, ...readArray<PayoutRecord>(HISTORY_KEY, storage).filter((item) => item.id !== record.id)];
+  let spare = MAX_RECORDS - all.filter(holdsLinks).length;
+  const kept = all.filter((item) => holdsLinks(item) || spare-- > 0);
+  return writeArray(HISTORY_KEY, kept, storage);
+};
+
+export const deletePayout = (id: string, storage: Storage | null = browserStorage()) => {
+  writeArray(HISTORY_KEY, readArray<PayoutRecord>(HISTORY_KEY, storage).filter((item) => item.id !== id), storage);
 };
 
 export const loadSavedLists = (storage: Storage | null = browserStorage()): SavedList[] =>

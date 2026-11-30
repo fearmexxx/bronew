@@ -4,6 +4,7 @@ import {
   HISTORY_KEY,
   LEGACY_LINKS_KEY,
   deleteList,
+  deletePayout,
   loadPayouts,
   loadSavedLists,
   markRefunded,
@@ -96,6 +97,34 @@ describe("sharing", () => {
     expect(telegramShareUrl(LINK, "25 USDC")).toMatch(/^https:\/\/t\.me\/share\/url\?url=https%3A%2F%2Fapp\.test%2F%23claim%3D0x1234/);
     expect(xDmUrl(LINK, "25 USDC")).toMatch(/^https:\/\/x\.com\/messages\/compose\?text=/);
     expect(decodeURIComponent(xDmUrl(LINK, "25 USDC"))).toContain(LINK);
+  });
+});
+
+describe("savePayout", () => {
+  const plain = (id: string): PayoutRecord => ({ ...record, id, rows: [{ label: "a", address: "0x1", amount: "1 USDC", via: "direct" }] });
+  const withLink = (id: string): PayoutRecord => ({ ...record, id, rows: [{ label: "b", address: "0x2", amount: "1 USDC", via: "link", link: `L-${id}`, refundSecret: "0x5" }] });
+
+  it("never evicts payouts that still hold claim links", () => {
+    const storage = memoryStorage();
+    savePayout(withLink("old"), storage);
+    for (let i = 0; i < 120; i++) savePayout(plain(`p${i}`), storage);
+    const ids = loadPayouts(storage).map((item) => item.id);
+    expect(ids).toContain("old");
+    expect(ids).toHaveLength(100);
+    expect(ids[0]).toBe("p119");
+  });
+
+  it("reports a refused write so the caller can stop before sending", () => {
+    const full = { getItem: () => "[]", setItem: () => { throw new Error("QuotaExceededError"); } };
+    expect(savePayout(withLink("x"), full)).toBe(false);
+    expect(savePayout(withLink("x"), memoryStorage())).toBe(true);
+  });
+
+  it("deletes a payout the wallet never sent", () => {
+    const storage = memoryStorage();
+    savePayout(withLink("x"), storage);
+    deletePayout("x", storage);
+    expect(loadPayouts(storage)).toEqual([]);
   });
 });
 

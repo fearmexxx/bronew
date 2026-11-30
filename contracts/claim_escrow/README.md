@@ -87,3 +87,9 @@ Not reviewed. Known limits to resolve in an external review first:
   small tolerance. Links default to 30 days in the app.
 - The refund secret lives only in the payer's browser (payout history). If
   that storage is lost, an expired link can no longer be taken back.
+- Tokens sent to the escrow outside the deposit flow (a direct transfer by
+  mistake) count as unreserved balance, and any pool user can park and claim
+  them. Checking the balance increase within the deposit transaction needs a
+  pre-withdrawal snapshot the pool flow doesn't give us; review the options.
+- The app saves each payout, with its claim and refund secrets, before the
+  wallet sends it, and never evicts records that still hold links.
