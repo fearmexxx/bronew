@@ -6,6 +6,7 @@ import {
   deleteList,
   loadPayouts,
   loadSavedLists,
+  markRefunded,
   payoutToListText,
   payoutsToCsv,
   readClaimStatus,
@@ -98,17 +99,40 @@ describe("sharing", () => {
   });
 });
 
+describe("markRefunded", () => {
+  it("flags the taken-back link and leaves the rest of the payout alone", () => {
+    const storage = memoryStorage();
+    savePayout({ id: "p1", createdAt: "", network: "sepolia", token: "USDC", total: "2 USDC", rows: [
+      { label: "a", address: "0x1", amount: "1 USDC", via: "link", link: "L1", refundSecret: "0x5" },
+      { label: "b", address: "0x2", amount: "1 USDC", via: "link", link: "L2", refundSecret: "0x6" },
+    ] }, storage);
+    markRefunded("L1", storage);
+    expect(loadPayouts(storage)[0].rows.map((row) => Boolean(row.refunded))).toEqual([true, false]);
+  });
+});
+
 describe("readClaimStatus", () => {
-  it("reads the claimed flag for the link's commitment", async () => {
+  const escrowFor = (version: 1 | 2) => (version === 1 ? "0xe51" : "0xe52");
+  const V2_LINK = "https://app.test/#claim=0x1234&t=USDC&a=25&n=sepolia&v=2&x=2000";
+
+  it("reads the claimed flag for the link's commitment in the link's own escrow", async () => {
     const callContract = vi.fn().mockResolvedValue(["0x512", "0x17d7840", "0x1"]);
-    await expect(readClaimStatus({ callContract } as any, "0xe5c", LINK)).resolves.toBe("claimed");
-    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe5c", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234")] });
+    await expect(readClaimStatus({ callContract } as any, escrowFor, LINK)).resolves.toBe("claimed");
+    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe51", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234", 1)] });
+  });
+
+  it("reports v2 links as expired once their expiry passes", async () => {
+    const callContract = vi.fn().mockResolvedValue(["0x512", "0x1", "0x7d0", "0xabc", "0x0"]);
+    await expect(readClaimStatus({ callContract } as any, escrowFor, V2_LINK, 1999)).resolves.toBe("unclaimed");
+    await expect(readClaimStatus({ callContract } as any, escrowFor, V2_LINK, 2000)).resolves.toBe("expired");
+    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe52", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234")] });
   });
 
   it("reports unclaimed, unknown commitments and failures", async () => {
-    await expect(readClaimStatus({ callContract: async () => ["0x512", "0x1", "0x0"] } as any, "0xe5c", LINK)).resolves.toBe("unclaimed");
-    await expect(readClaimStatus({ callContract: async () => ["0x0", "0x0", "0x0"] } as any, "0xe5c", LINK)).resolves.toBe("unknown");
-    await expect(readClaimStatus({ callContract: async () => { throw new Error("rpc"); } } as any, "0xe5c", LINK)).resolves.toBe("unknown");
-    await expect(readClaimStatus({ callContract: vi.fn() } as any, "0xe5c", "https://app.test/")).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: async () => ["0x512", "0x1", "0x0"] } as any, escrowFor, LINK)).resolves.toBe("unclaimed");
+    await expect(readClaimStatus({ callContract: async () => ["0x0", "0x0", "0x0"] } as any, escrowFor, LINK)).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: async () => { throw new Error("rpc"); } } as any, escrowFor, LINK)).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: vi.fn() } as any, escrowFor, "https://app.test/")).resolves.toBe("unknown");
+    await expect(readClaimStatus({ callContract: vi.fn() } as any, () => null, LINK)).resolves.toBe("unknown");
   });
 });

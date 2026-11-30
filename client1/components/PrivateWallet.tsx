@@ -3,7 +3,7 @@ import { Shield, Lock, Unlock, Send, RefreshCw, ExternalLink, AlertTriangle, Cop
 import { CampaignPayout } from "./CampaignPayout";
 import { PayoutActivity } from "./PayoutActivity";
 import { HandleCard } from "./HandleCard";
-import { loadPayouts, newPayoutId, savePayout, type PayoutRecord } from "../src/payments/payoutStore";
+import { loadPayouts, markRefunded, newPayoutId, savePayout, type PayoutRecord, type PayoutRow } from "../src/payments/payoutStore";
 import { constants, num } from "starknet";
 import type { WALLET_API } from "@starknet-io/types-js";
 import { useAccount } from "../src/starknet/StarknetProvider";
@@ -12,7 +12,7 @@ import { depositAction, parseTokenAmount, transferAction, withdrawAction } from 
 import { recipientSourceLabel, resolveRecipient, type ResolvedRecipient } from "../src/payments/resolveRecipient";
 import { trackFunnel } from "../src/analytics/funnel";
 import type { PayoutPlan } from "../src/payments/payoutList";
-import { buildClaimLink, claimActions, claimEscrowAddress, newClaimSecret, parkClaimLinksActions, type ClaimLinkDetails } from "../src/payments/claimLinks";
+import { LINK_TTL_SECONDS, buildClaimLink, claimActions, claimEscrowAddress, newClaimSecret, parkClaimLinksActions, refundActions, type ClaimLinkDetails } from "../src/payments/claimLinks";
 import { publishReadinessCall } from "../src/payments/readiness";
 import { PAYMENT_TOKENS, PAYMENT_TOKEN_SYMBOLS, formatTokenAmount, tokenAddressForChain, type PaymentTokenSymbol } from "../src/payments/tokens";
 
@@ -201,7 +201,8 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     if (total > privateBalance) throw new Error(`Insufficient private ${symbol} balance for this payout.`);
     if (plan.links.length > 0 && !escrowAddress) throw new Error("Claim links are not available on this network.");
     setActivationInviteLink(null);
-    const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), amount: row.amount }));
+    const expiresAt = Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS;
+    const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), refundSecret: newClaimSecret(), amount: row.amount, expiresAt }));
     try {
       const payoutTx = await submit(
         [
@@ -212,7 +213,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       );
       const base = `${window.location.origin}${window.location.pathname}`;
       const network = isMainnet ? "mainnet" : "sepolia";
-      const linkFor = new Map(linkEntries.map(({ row, secret }) => [row, buildClaimLink(base, { secret, token: symbol, amount: formatTokenAmount(row.amount, token.decimals), network })]));
+      const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: 2, expiresAt }), refundSecret: entry.refundSecret }]));
       const record: PayoutRecord = {
         id: newPayoutId(),
         createdAt: new Date().toISOString(),
@@ -225,7 +226,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
           address: row.recipient.address,
           amount: `${formatTokenAmount(row.amount, token.decimals)} ${symbol}`,
           via: linkFor.has(row) ? "link" as const : "direct" as const,
-          link: linkFor.get(row),
+          ...(linkFor.has(row) ? { ...linkFor.get(row)!, expiresAt } : {}),
         })),
       };
       savePayout(record);
@@ -247,15 +248,34 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     if (!walletAddress) throw new Error("Connect a wallet first.");
     const expectedNetwork = initialClaim.network === "mainnet";
     if (expectedNetwork !== isMainnet) throw new Error(`This link is for Starknet ${expectedNetwork ? "Mainnet" : "Sepolia"}. Switch networks in your wallet first.`);
-    if (!escrowAddress) throw new Error("Claim links are not available on this network.");
+    const linkEscrow = claimEscrowAddress(chainId, initialClaim.version);
+    if (!linkEscrow) throw new Error("Claim links are not available on this network.");
+    if (initialClaim.expiresAt && Date.now() / 1000 >= initialClaim.expiresAt) {
+      throw new Error("This link has expired and its amount went back to the payer. Ask them to send a new one.");
+    }
     await submit(
-      claimActions(tokenAddressForChain(PAYMENT_TOKENS[initialClaim.token], chainId), escrowAddress, initialClaim.secret, walletAddress),
+      claimActions(tokenAddressForChain(PAYMENT_TOKENS[initialClaim.token], chainId), linkEscrow, initialClaim.secret, walletAddress),
       "Confirm the private claim in your wallet. Proof generation can take several minutes…",
     );
     setClaimDone(true);
     window.history.replaceState({}, "", window.location.pathname);
     setStatusMsg(`Claimed ${initialClaim.amount} ${initialClaim.token} into your private balance.`);
     trackFunnel("claim_link_claimed", { network: isMainnet ? "mainnet" : "sepolia" });
+  });
+
+  const handleReclaim = (row: PayoutRow, record: PayoutRecord) => runAction(async () => {
+    if (!walletAddress) throw new Error("Connect a wallet first.");
+    if (!row.link || !row.refundSecret) throw new Error("This link has no refund key in this browser. Open the link yourself and claim it instead.");
+    if (!escrowAddress) throw new Error("Claim links are not available on this network.");
+    const reclaimToken = PAYMENT_TOKENS[record.token as PaymentTokenSymbol];
+    if (!reclaimToken) throw new Error("Unknown token for this payout.");
+    await submit(
+      refundActions(tokenAddressForChain(reclaimToken, chainId), escrowAddress, row.refundSecret, walletAddress),
+      "Confirm taking back the expired link in your wallet. Proof generation can take several minutes…",
+    );
+    markRefunded(row.link);
+    setPayouts(loadPayouts());
+    setStatusMsg(`${row.amount} from the expired link to ${row.label || "this recipient"} is back in your private balance.`);
   });
 
   const handlePublishReadiness = () => runAction(async () => {
@@ -407,6 +427,9 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
             <li>Activate privacy once in the wallet if you haven't yet.</li>
             <li>Claim. The payment lands in your private balance, and nobody can see who paid you.</li>
           </ol>
+          {initialClaim.expiresAt && (
+            <p className="text-purple-100/70">Claim before {new Date(initialClaim.expiresAt * 1000).toLocaleDateString(undefined, { dateStyle: "medium" })}. After that the payment goes back to the payer.</p>
+          )}
           <button onClick={handleClaim} disabled={!canTransact || !isPrivacyActivated} className="rounded-xl bg-purple-300 px-4 py-2 font-bold text-black disabled:opacity-50">
             {isProcessing ? "Generating proof…" : isPrivacyActivated ? "Claim privately" : "Activate privacy to claim"}
           </button>
@@ -523,7 +546,9 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         records={payouts}
         network={isMainnet ? "mainnet" : "sepolia"}
         chainId={chainId}
-        escrowAddress={escrowAddress}
+        escrowFor={(version) => claimEscrowAddress(chainId, version)}
+        onReclaim={handleReclaim}
+        canReclaim={canTransact && isPrivacyActivated}
         onReuse={(text) => {
           setPrefillList({ text, nonce: Date.now() });
           setActiveTab("payout");

@@ -1,5 +1,5 @@
 import { num, type RpcProvider } from "starknet";
-import { claimCommitment, parseClaimLink } from "./claimLinks";
+import { claimCommitment, parseClaimLink, type ClaimLinkVersion } from "./claimLinks";
 
 // Payout history and saved recipient lists live in the payer's browser only.
 // Claim links hold secrets, so they never leave this device and are left out
@@ -17,6 +17,11 @@ export interface PayoutRow {
   amount: string;
   via: "direct" | "link";
   link?: string;
+  /** Takes an expired, unclaimed link back. Secret: never exported. */
+  refundSecret?: string;
+  /** Unix seconds. */
+  expiresAt?: number;
+  refunded?: boolean;
 }
 
 export interface PayoutRecord {
@@ -35,7 +40,7 @@ export interface SavedList {
   updatedAt: string;
 }
 
-export type ClaimStatus = "claimed" | "unclaimed" | "unknown";
+export type ClaimStatus = "claimed" | "unclaimed" | "expired" | "refunded" | "unknown";
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 
@@ -83,6 +88,15 @@ export const loadPayouts = (storage: Storage | null = browserStorage()): PayoutR
       rows: legacy.map((item) => ({ label: item.label, address: "", amount: item.amount, via: "link" as const, link: item.link })),
     },
   ];
+};
+
+/** Marks one link of a saved payout as taken back by the payer. */
+export const markRefunded = (link: string, storage: Storage | null = browserStorage()) => {
+  const records = readArray<PayoutRecord>(HISTORY_KEY, storage).map((record) => ({
+    ...record,
+    rows: record.rows.map((row) => (row.link === link ? { ...row, refunded: true } : row)),
+  }));
+  writeArray(HISTORY_KEY, records, storage);
 };
 
 export const savePayout = (record: PayoutRecord, storage: Storage | null = browserStorage()) => {
@@ -149,23 +163,28 @@ export const xDmUrl = (link: string, amount: string) =>
 
 /**
  * Reads whether a link's parked amount was claimed. The escrow's
- * get_commitment returns (token, amount, claimed).
+ * get_commitment returns (token, amount, claimed) in v1 and
+ * (token, amount, expires_at, refund_hash, claimed) in v2.
  */
 export const readClaimStatus = async (
   provider: Pick<RpcProvider, "callContract">,
-  escrow: string,
+  escrowFor: (version: ClaimLinkVersion) => string | null,
   link: string,
+  now: number = Math.floor(Date.now() / 1000),
 ): Promise<ClaimStatus> => {
   const details = parseClaimLink(new URL(link, "https://x").hash);
-  if (!details) return "unknown";
+  const escrow = details ? escrowFor(details.version) : null;
+  if (!details || !escrow) return "unknown";
   try {
     const result = await provider.callContract({
       contractAddress: escrow,
       entrypoint: "get_commitment",
-      calldata: [claimCommitment(details.secret)],
+      calldata: [claimCommitment(details.secret, details.version)],
     });
     if (result.length < 3 || BigInt(result[0]) === 0n) return "unknown";
-    return BigInt(result[result.length - 1]) === 1n ? "claimed" : "unclaimed";
+    if (BigInt(result[result.length - 1]) === 1n) return "claimed";
+    const expiresAt = details.version === 2 && result.length >= 5 ? Number(BigInt(result[2])) : 0;
+    return expiresAt && now >= expiresAt ? "expired" : "unclaimed";
   } catch {
     return "unknown";
   }

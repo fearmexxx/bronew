@@ -8,26 +8,34 @@ import {
   xDmUrl,
   type ClaimStatus,
   type PayoutRecord,
+  type PayoutRow,
 } from "../src/payments/payoutStore";
+import type { ClaimLinkVersion } from "../src/payments/claimLinks";
 import { providerForChain } from "../src/constants";
 
 interface PayoutActivityProps {
   records: PayoutRecord[];
   network: "mainnet" | "sepolia";
   chainId?: string;
-  escrowAddress: string | null;
+  escrowFor: (version: ClaimLinkVersion) => string | null;
+  onReclaim: (row: PayoutRow, record: PayoutRecord) => void;
+  canReclaim: boolean;
   onReuse: (listText: string) => void;
 }
 
 const STATUS_STYLE: Record<ClaimStatus, string> = {
   claimed: "text-emerald-300 border-emerald-400/30",
   unclaimed: "text-amber-200 border-amber-400/30",
+  expired: "text-rose-200 border-rose-400/30",
+  refunded: "text-gray-300 border-white/20",
   unknown: "text-gray-400 border-white/10",
 };
 
 const STATUS_LABEL: Record<ClaimStatus, string> = {
   claimed: "Claimed",
   unclaimed: "Not claimed yet",
+  expired: "Expired, take it back",
+  refunded: "Taken back",
   unknown: "Status unknown",
 };
 
@@ -36,20 +44,22 @@ const formatDate = (iso: string) => {
   return Number.isNaN(date.getTime()) ? "Earlier links" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 };
 
-export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network, chainId, escrowAddress, onReuse }) => {
+const formatExpiry = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: "medium" });
+
+export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network, chainId, escrowFor, onReclaim, canReclaim, onReuse }) => {
   const [statuses, setStatuses] = useState<Record<string, ClaimStatus>>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const visible = records.filter((record) => record.network === network);
 
   const refresh = useCallback(async () => {
-    if (!escrowAddress) return;
     const links = visible.flatMap((record) => record.rows.flatMap((row) => (row.link ? [row.link] : [])));
     if (links.length === 0) return;
     setIsRefreshing(true);
     try {
       const provider = providerForChain(chainId);
-      const results = await Promise.all(links.map(async (link) => [link, await readClaimStatus(provider, escrowAddress, link)] as const));
+      const results = await Promise.all(links.map(async (link) => [link, await readClaimStatus(provider, escrowFor, link)] as const));
       setStatuses((current) => ({ ...current, ...Object.fromEntries(results) }));
     } catch {
       // Statuses stay "unknown"; the links themselves still work.
@@ -58,7 +68,7 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
     }
     // visible is derived from records and network, which are the real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [records, network, chainId, escrowAddress]);
+  }, [records, network, chainId]);
 
   useEffect(() => {
     void refresh();
@@ -98,7 +108,7 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
           </p>
         </div>
         <div className="flex gap-2">
-          {escrowAddress && (
+          {(escrowFor(1) || escrowFor(2)) && (
             <button onClick={() => void refresh()} disabled={isRefreshing} className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-gray-200 flex items-center gap-1.5 disabled:opacity-40">
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />Check claims
             </button>
@@ -118,7 +128,7 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
             </button>
           </div>
           {record.rows.map((row, index) => {
-            const status = row.link ? statuses[row.link] ?? "unknown" : null;
+            const status: ClaimStatus | null = row.link ? (row.refunded ? "refunded" : statuses[row.link] ?? "unknown") : null;
             return (
               <div key={`${record.id}-${index}`} className="px-3 py-2 space-y-2">
                 <div className="flex items-center justify-between gap-3">
@@ -128,7 +138,11 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
                 {row.link ? (
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={`rounded-full border px-2 py-0.5 ${STATUS_STYLE[status!]}`}>{STATUS_LABEL[status!]}</span>
-                    {status !== "claimed" && <>
+                    {status === "expired" && row.refundSecret && (
+                      <button onClick={() => onReclaim(row, record)} disabled={!canReclaim} className="rounded-lg border border-rose-400/30 px-2 py-0.5 text-rose-200 disabled:opacity-40">Take back</button>
+                    )}
+                    {status === "unclaimed" && row.expiresAt && <span className="text-gray-500">Expires {formatExpiry(row.expiresAt)}</span>}
+                    {(status === "unclaimed" || status === "unknown") && <>
                       <a href={telegramShareUrl(row.link, row.amount)} target="_blank" rel="noreferrer" className="rounded-lg border border-sky-400/30 px-2 py-0.5 text-sky-200">Send on Telegram</a>
                       <a href={xDmUrl(row.link, row.amount)} target="_blank" rel="noreferrer" className="rounded-lg border border-white/20 px-2 py-0.5 text-gray-200">Send as X message</a>
                       <button onClick={() => void copy(row.link!)} className="rounded-lg border border-purple-400/30 px-2 py-0.5 text-purple-200">{copied === row.link ? "Copied" : "Copy link"}</button>
@@ -142,7 +156,7 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
           })}
         </div>
       ))}
-      <p className="text-xs text-gray-500">Anyone with a claim link can claim it, so send each link only to its recipient, in a private message. To take back an unused link, open it yourself and claim it.</p>
+      <p className="text-xs text-gray-500">Anyone with a claim link can claim it, so send each link only to its recipient, in a private message. Unclaimed links expire after 30 days; then take them back here. To cancel one sooner, open it yourself and claim it.</p>
     </div>
   );
 };
