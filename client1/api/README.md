@@ -17,6 +17,6 @@ Add a Redis store to the Vercel project (Storage → Upstash for Redis, or the U
 
 Without a store the endpoint answers 503 and the app falls back to `.stark`, `.real` and plain addresses.
 
-Optional: `STARKNET_MAINNET_RPC` and `STARKNET_SEPOLIA_RPC` for signature checks (default: Cartridge public RPC). Keep RPC keys in Vercel env, never in the repo.
+Optional: `STARKNET_MAINNET_RPC` and `STARKNET_SEPOLIA_RPC` for signature checks (default: PublicNode RPC). Keep RPC keys in Vercel env, never in the repo.
 
 To serve the API from another origin, set `VITE_HANDLES_API` in the app build.

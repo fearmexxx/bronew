@@ -8,8 +8,8 @@ import type { HandleNetwork } from "../src/handles/handle.js";
 // POST /api/handles  { handle, address, ready, network, issuedAt, signature }
 
 const RPC_URLS: Record<HandleNetwork, string> = {
-  mainnet: process.env.STARKNET_MAINNET_RPC || "https://api.cartridge.gg/x/starknet/mainnet",
-  sepolia: process.env.STARKNET_SEPOLIA_RPC || "https://api.cartridge.gg/x/starknet/sepolia",
+  mainnet: process.env.STARKNET_MAINNET_RPC || "https://starknet-rpc.publicnode.com",
+  sepolia: process.env.STARKNET_SEPOLIA_RPC || "https://starknet-sepolia-rpc.publicnode.com",
 };
 
 // Calls the account contract's own is_valid_signature, so any wallet type works.
