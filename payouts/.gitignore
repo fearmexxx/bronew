@@ -1,0 +1,5 @@
+node_modules/
+# Viewing keys and run state for the fee test. Never commit.
+.payouts-state/
+reports/*.json
+!reports/.gitkeep
