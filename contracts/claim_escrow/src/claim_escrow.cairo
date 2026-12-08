@@ -1,27 +1,42 @@
-//! Claim-link escrow helper for the STRK20 privacy pool (v2).
+//! Claim-link escrow helper for the STRK20 privacy pool (v3).
 //!
 //! A payer privately withdraws tokens to this helper and parks each amount
-//! under `poseidon(CLAIM_TAG, secret)`, one secret per claim link. Whoever
-//! holds a secret (the recipient, or the payer cancelling) claims it into an
-//! open note in the pool, so neither the payer nor the claimer is linked to
-//! the parked amount on-chain.
+//! under a claim key, one per claim link. The link carries the claim key's
+//! private half; the escrow only ever sees its public key.
 //!
-//! v2 adds limits: every link expires, after which only the payer's separate
-//! refund secret (`poseidon(REFUND_TAG, refund_secret)`) can take the amount
-//! back; only tokens fixed at deployment can be parked, each with a per-link
-//! cap. There is no owner and nothing to upgrade.
+//! v3 closes claim front-running. Earlier versions took the claim secret as
+//! plain calldata, so anyone who saw a pending claim could copy the secret
+//! into their own claim and take the money. Now a claim carries a signature
+//! by the claim key over the address that receives the funds, and the escrow
+//! only pays that address, which must be the caller. Copying the call from a
+//! pending transaction gets an attacker nothing: from any other caller the
+//! signature does not verify.
 //!
-//! The pool calls `privacy_invoke` with the invoke action's calldata:
-//! `[operation, token, entries_len, (commitment_hash, refund_hash, amount, expires_at)*, secret,
-//! note_id]`. Deposit (operation 0) parks every entry of `token` at once,
-//! because the pool allows one external invoke per transaction; Claim
-//! (operation 1) and Refund (operation 2) use only `secret` and `note_id`.
+//! The claimer stays private by calling through their STRK20 shadow account
+//! (the pool's shadow account anonymizer): the shadow account receives the
+//! tokens and the anonymizer settles them into the claimer's open note in the
+//! same transaction. A shadow account's address is deterministic, so the
+//! claimer's app can sign over it before the transaction exists, and it is
+//! not linked on-chain to the claimer's own account.
+//!
+//! Refunds work the same way with the payer's separate refund key, once the
+//! link has expired. Only tokens fixed at deployment can be parked, each with
+//! a per-link cap. There is no owner and nothing to upgrade.
+//!
+//! Deposit: the pool withdraws the total to this contract, then calls
+//! `privacy_invoke(token, [(commitment_hash, refund_hash, amount, expires_at)*])`
+//! in the same transaction (one external invoke per pool transaction, so every
+//! link of a payout is parked at once).
 
+use core::ecdsa::check_ecdsa_signature;
 use core::poseidon::poseidon_hash_span;
 use starknet::ContractAddress;
 
-pub const CLAIM_TAG: felt252 = 'BROTHER_CLAIM:V2';
-pub const REFUND_TAG: felt252 = 'BROTHER_REFUND:V2';
+pub const CLAIM_TAG: felt252 = 'BROTHER_CLAIM:V3';
+pub const REFUND_TAG: felt252 = 'BROTHER_REFUND:V3';
+/// Domain tags for the messages the claim and refund keys sign.
+pub const CLAIM_MESSAGE_TAG: felt252 = 'BROTHER_CLAIM_TO:V3';
+pub const REFUND_MESSAGE_TAG: felt252 = 'BROTHER_REFUND_TO:V3';
 /// Longest a link may stay claimable: 180 days.
 pub const MAX_LINK_TTL: u64 = 180 * 24 * 60 * 60;
 
@@ -56,31 +71,61 @@ pub struct TokenCap {
     pub max_amount: u128,
 }
 
+/// A Stark-curve ECDSA signature.
 #[derive(Copy, Drop, Serde, PartialEq, Debug)]
-pub enum EscrowOperation {
-    Deposit,
-    Claim,
-    Refund,
+pub struct KeySignature {
+    pub r: felt252,
+    pub s: felt252,
 }
 
-pub fn commitment_for(secret: felt252) -> felt252 {
-    poseidon_hash_span(array![CLAIM_TAG, secret].span())
+/// `claim_key` is the x-coordinate of the link key's public point.
+pub fn commitment_for(claim_key: felt252) -> felt252 {
+    poseidon_hash_span(array![CLAIM_TAG, claim_key].span())
 }
 
-pub fn refund_hash_for(refund_secret: felt252) -> felt252 {
-    poseidon_hash_span(array![REFUND_TAG, refund_secret].span())
+pub fn refund_hash_for(refund_key: felt252) -> felt252 {
+    poseidon_hash_span(array![REFUND_TAG, refund_key].span())
+}
+
+/// What the claim key signs: this escrow, on this chain, may pay link
+/// `commitment_hash` to `recipient`.
+pub fn claim_message(
+    chain_id: felt252,
+    escrow: ContractAddress,
+    commitment_hash: felt252,
+    recipient: ContractAddress,
+) -> felt252 {
+    poseidon_hash_span(
+        array![CLAIM_MESSAGE_TAG, chain_id, escrow.into(), commitment_hash, recipient.into()]
+            .span(),
+    )
+}
+
+/// What the refund key signs: this escrow, on this chain, may return
+/// `commitment_hash` to `recipient` after expiry.
+pub fn refund_message(
+    chain_id: felt252,
+    escrow: ContractAddress,
+    commitment_hash: felt252,
+    recipient: ContractAddress,
+) -> felt252 {
+    poseidon_hash_span(
+        array![REFUND_MESSAGE_TAG, chain_id, escrow.into(), commitment_hash, recipient.into()]
+            .span(),
+    )
 }
 
 #[starknet::interface]
 pub trait IClaimEscrow<TContractState> {
+    /// Deposit, called by the pool only. Returns no open-note deposits.
     fn privacy_invoke(
-        ref self: TContractState,
-        operation: EscrowOperation,
-        token: ContractAddress,
-        entries: Span<ParkEntry>,
-        secret: felt252,
-        note_id: felt252,
+        ref self: TContractState, token: ContractAddress, entries: Span<ParkEntry>,
     ) -> Span<OpenNoteDeposit>;
+    /// Pays a live link to the caller, who must be the address the claim key signed.
+    fn claim(ref self: TContractState, claim_key: felt252, signature: KeySignature) -> u128;
+    /// Pays an expired, unclaimed link to the caller, who must be the address the refund key
+    /// signed.
+    fn refund(ref self: TContractState, refund_key: felt252, signature: KeySignature) -> u128;
     fn get_commitment(self: @TContractState, commitment_hash: felt252) -> CommitmentEntry;
     fn reserved(self: @TContractState, token: ContractAddress) -> u128;
     /// Largest amount one link may park for `token`; 0 means the token is not accepted.
@@ -91,7 +136,7 @@ pub trait IClaimEscrow<TContractState> {
 #[starknet::interface]
 pub trait IERC20Minimal<TContractState> {
     fn balance_of(self: @TContractState, account: ContractAddress) -> u256;
-    fn approve(ref self: TContractState, spender: ContractAddress, amount: u256) -> bool;
+    fn transfer(ref self: TContractState, recipient: ContractAddress, amount: u256) -> bool;
 }
 
 #[starknet::contract]
@@ -100,17 +145,20 @@ pub mod ClaimEscrow {
         Map, StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess,
         StoragePointerWriteAccess,
     };
-    use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
+    use starknet::{
+        ContractAddress, get_block_timestamp, get_caller_address, get_contract_address, get_tx_info,
+    };
     use super::{
-        CommitmentEntry, EscrowOperation, IERC20MinimalDispatcher, IERC20MinimalDispatcherTrait,
-        MAX_LINK_TTL, OpenNoteDeposit, ParkEntry, TokenCap, commitment_for, refund_hash_for,
+        CommitmentEntry, IERC20MinimalDispatcher, IERC20MinimalDispatcherTrait, KeySignature,
+        MAX_LINK_TTL, OpenNoteDeposit, ParkEntry, TokenCap, check_ecdsa_signature, claim_message,
+        commitment_for, refund_hash_for, refund_message,
     };
 
     #[storage]
     struct Storage {
         privacy_contract: ContractAddress,
         commitments: Map<felt252, CommitmentEntry>,
-        // refund_hash -> commitment_hash, so a refund secret finds its link.
+        // refund_hash -> commitment_hash, so a refund key finds its link.
         refunds: Map<felt252, felt252>,
         // Parked, unsettled amount per token. Deposits must be backed by
         // tokens actually received on top of this.
@@ -139,12 +187,14 @@ pub mod ClaimEscrow {
     pub struct Claimed {
         #[key]
         pub commitment_hash: felt252,
+        pub recipient: ContractAddress,
     }
 
     #[derive(Drop, starknet::Event)]
     pub struct Refunded {
         #[key]
         pub commitment_hash: felt252,
+        pub recipient: ContractAddress,
     }
 
     #[constructor]
@@ -165,22 +215,47 @@ pub mod ClaimEscrow {
     #[abi(embed_v0)]
     impl ClaimEscrowImpl of super::IClaimEscrow<ContractState> {
         fn privacy_invoke(
-            ref self: ContractState,
-            operation: EscrowOperation,
-            token: ContractAddress,
-            entries: Span<ParkEntry>,
-            secret: felt252,
-            note_id: felt252,
+            ref self: ContractState, token: ContractAddress, entries: Span<ParkEntry>,
         ) -> Span<OpenNoteDeposit> {
             assert(get_caller_address() == self.privacy_contract.read(), 'CALLER_NOT_PRIVACY');
-            match operation {
-                EscrowOperation::Deposit => {
-                    self.park(token, entries);
-                    array![].span()
-                },
-                EscrowOperation::Claim => array![self.claim(secret, note_id)].span(),
-                EscrowOperation::Refund => array![self.refund(secret, note_id)].span(),
-            }
+            self.park(token, entries);
+            array![].span()
+        }
+
+        fn claim(ref self: ContractState, claim_key: felt252, signature: KeySignature) -> u128 {
+            let recipient = get_caller_address();
+            let commitment_hash = commitment_for(claim_key);
+            let entry = self.commitments.read(commitment_hash);
+            assert(entry.token.into() != 0, 'COMMITMENT_NOT_FOUND');
+            assert(get_block_timestamp() < entry.expires_at, 'LINK_EXPIRED');
+            let message = claim_message(
+                get_tx_info().chain_id, get_contract_address(), commitment_hash, recipient,
+            );
+            assert(
+                check_ecdsa_signature(message, claim_key, signature.r, signature.s),
+                'BAD_CLAIM_SIGNATURE',
+            );
+            self.settle(commitment_hash, entry, recipient);
+            self.emit(Claimed { commitment_hash, recipient });
+            entry.amount
+        }
+
+        fn refund(ref self: ContractState, refund_key: felt252, signature: KeySignature) -> u128 {
+            let recipient = get_caller_address();
+            let commitment_hash = self.refunds.read(refund_hash_for(refund_key));
+            assert(commitment_hash != 0, 'REFUND_NOT_FOUND');
+            let entry = self.commitments.read(commitment_hash);
+            assert(get_block_timestamp() >= entry.expires_at, 'LINK_NOT_EXPIRED');
+            let message = refund_message(
+                get_tx_info().chain_id, get_contract_address(), commitment_hash, recipient,
+            );
+            assert(
+                check_ecdsa_signature(message, refund_key, signature.r, signature.s),
+                'BAD_REFUND_SIGNATURE',
+            );
+            self.settle(commitment_hash, entry, recipient);
+            self.emit(Refunded { commitment_hash, recipient });
+            entry.amount
         }
 
         fn get_commitment(self: @ContractState, commitment_hash: felt252) -> CommitmentEntry {
@@ -240,42 +315,19 @@ pub mod ClaimEscrow {
             self.reserved.write(token, reserved);
         }
 
-        fn claim(ref self: ContractState, secret: felt252, note_id: felt252) -> OpenNoteDeposit {
-            let commitment_hash = commitment_for(secret);
-            let entry = self.commitments.read(commitment_hash);
-            assert(entry.token.into() != 0, 'COMMITMENT_NOT_FOUND');
-            assert(get_block_timestamp() < entry.expires_at, 'LINK_EXPIRED');
-            let deposit = self.settle(commitment_hash, entry, note_id);
-            self.emit(Claimed { commitment_hash });
-            deposit
-        }
-
-        fn refund(
-            ref self: ContractState, refund_secret: felt252, note_id: felt252,
-        ) -> OpenNoteDeposit {
-            let commitment_hash = self.refunds.read(refund_hash_for(refund_secret));
-            assert(commitment_hash != 0, 'REFUND_NOT_FOUND');
-            let entry = self.commitments.read(commitment_hash);
-            assert(get_block_timestamp() >= entry.expires_at, 'LINK_NOT_EXPIRED');
-            let deposit = self.settle(commitment_hash, entry, note_id);
-            self.emit(Refunded { commitment_hash });
-            deposit
-        }
-
         fn settle(
             ref self: ContractState,
             commitment_hash: felt252,
             entry: CommitmentEntry,
-            note_id: felt252,
-        ) -> OpenNoteDeposit {
-            assert(note_id != 0, 'ZERO_NOTE_ID');
+            recipient: ContractAddress,
+        ) {
             assert(!entry.claimed, 'ALREADY_CLAIMED');
+            // Effects before the token call.
             self.commitments.write(commitment_hash, CommitmentEntry { claimed: true, ..entry });
             self.reserved.write(entry.token, self.reserved.read(entry.token) - entry.amount);
-            // The pool pulls the tokens into the caller's open note.
-            IERC20MinimalDispatcher { contract_address: entry.token }
-                .approve(self.privacy_contract.read(), entry.amount.into());
-            OpenNoteDeposit { note_id, token: entry.token, amount: entry.amount }
+            let sent = IERC20MinimalDispatcher { contract_address: entry.token }
+                .transfer(recipient, entry.amount.into());
+            assert(sent, 'TRANSFER_FAILED');
         }
     }
 }

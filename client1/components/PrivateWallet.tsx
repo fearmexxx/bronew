@@ -12,7 +12,24 @@ import { depositAction, parseTokenAmount, transferAction, withdrawAction } from 
 import { recipientSourceLabel, resolveRecipient, type ResolvedRecipient } from "../src/payments/resolveRecipient";
 import { trackFunnel } from "../src/analytics/funnel";
 import type { PayoutPlan } from "../src/payments/payoutList";
-import { LINK_TTL_SECONDS, buildClaimLink, claimActions, claimEscrowAddress, newClaimSecret, parkClaimLinksActions, refundActions, type ClaimLinkDetails } from "../src/payments/claimLinks";
+import {
+  LINK_TTL_SECONDS,
+  buildClaimLink,
+  claimActions,
+  claimEscrowAddress,
+  legacyClaimActions,
+  legacyRefundActions,
+  newClaimSecret,
+  newLinkVersion,
+  newShadowNonce,
+  parkClaimLinksActions,
+  parseClaimLink,
+  refundActions,
+  resolveShadowAccount,
+  supportsShadowAccounts,
+  type ClaimLinkDetails,
+  type ShadowAccount,
+} from "../src/payments/claimLinks";
 import { publishReadinessCall } from "../src/payments/readiness";
 import { PAYMENT_TOKENS, PAYMENT_TOKEN_SYMBOLS, formatTokenAmount, tokenAddressForChain, type PaymentTokenSymbol } from "../src/payments/tokens";
 
@@ -75,7 +92,9 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
   const token = PAYMENT_TOKENS[tokenSymbol];
   const tokenAddress = tokenAddressForChain(token, chainId);
   const symbol = token.symbol;
-  const escrowAddress = claimEscrowAddress(chainId);
+  // Where new claim links are parked: v3 once deployed, else v2 on Sepolia only.
+  const linkVersion = newLinkVersion(chainId);
+  const escrowAddress = linkVersion ? claimEscrowAddress(chainId, linkVersion) : null;
 
   useEffect(() => {
     if (initialRecipient) {
@@ -228,7 +247,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), refundSecret: newClaimSecret(), amount: row.amount, expiresAt }));
     const base = `${window.location.origin}${window.location.pathname}`;
     const network = isMainnet ? "mainnet" : "sepolia";
-    const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: 2, expiresAt }), refundSecret: entry.refundSecret }]));
+    const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: linkVersion ?? 3, expiresAt }), refundSecret: entry.refundSecret }]));
     const record: PayoutRecord = {
       id: newPayoutId(),
       createdAt: new Date().toISOString(),
@@ -256,7 +275,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
       const payoutTx = await submit(
         [
           ...plan.direct.map((row) => transferAction(tokenAddress, row.amount, row.recipient.address)),
-          ...(escrowAddress ? parkClaimLinksActions(tokenAddress, escrowAddress, linkEntries) : []),
+          ...(escrowAddress && linkVersion && linkVersion > 1 ? parkClaimLinksActions(tokenAddress, escrowAddress, linkEntries, linkVersion as 2 | 3) : []),
         ],
         `Confirm one private payout to ${rows.length} recipient${rows.length === 1 ? "" : "s"}. Recipients and amounts are protected by STRK20…`,
         (transactionHash) => {
@@ -282,6 +301,18 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     }
   });
 
+  // v3 claims and refunds pay a fresh shadow account of the connected wallet,
+  // which the wallet settles into the user's private balance in the same transaction.
+  const shadowAccountForClaim = async (): Promise<ShadowAccount> => {
+    if (!account) throw new Error("Connect a Starknet wallet first.");
+    if (!supportsShadowAccounts(supportedSpecs)) {
+      throw new Error("Claiming privately needs a wallet that supports STRK20 Wallet API v0.10.4 (shadow accounts). Update Xverse or Ready and try again.");
+    }
+    const walletApi = (account as any).walletProvider?.features?.["starknet:walletApi"];
+    if (!walletApi?.request) throw new Error("This wallet can't make private claims yet.");
+    return resolveShadowAccount((call) => walletApi.request(call), providerForChain(chainId), chainId, newShadowNonce());
+  };
+
   const handleClaim = () => runAction(async () => {
     if (!initialClaim) return;
     if (!walletAddress) throw new Error("Connect a wallet first.");
@@ -292,8 +323,11 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
     if (initialClaim.expiresAt && Date.now() / 1000 >= initialClaim.expiresAt) {
       throw new Error("This link has expired and its amount went back to the payer. Ask them to send a new one.");
     }
+    const claimToken = tokenAddressForChain(PAYMENT_TOKENS[initialClaim.token], chainId);
     await submit(
-      claimActions(tokenAddressForChain(PAYMENT_TOKENS[initialClaim.token], chainId), linkEscrow, initialClaim.secret, walletAddress),
+      initialClaim.version === 3
+        ? claimActions(claimToken, linkEscrow, initialClaim.secret, walletAddress, await shadowAccountForClaim(), chainId!)
+        : legacyClaimActions(claimToken, linkEscrow, initialClaim.secret, walletAddress),
       "Confirm the private claim in your wallet. Proof generation can take several minutes…",
     );
     setClaimDone(true);
@@ -305,11 +339,16 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
   const handleReclaim = (row: PayoutRow, record: PayoutRecord) => runAction(async () => {
     if (!walletAddress) throw new Error("Connect a wallet first.");
     if (!row.link || !row.refundSecret) throw new Error("This link has no refund key in this browser. Open the link yourself and claim it instead.");
-    if (!escrowAddress) throw new Error("Claim links are not available on this network.");
+    const details = parseClaimLink(new URL(row.link, "https://x").hash);
+    const linkEscrow = details ? claimEscrowAddress(chainId, details.version) : null;
+    if (!details || !linkEscrow) throw new Error("Claim links are not available on this network.");
     const reclaimToken = PAYMENT_TOKENS[record.token as PaymentTokenSymbol];
     if (!reclaimToken) throw new Error("Unknown token for this payout.");
+    const reclaimTokenAddress = tokenAddressForChain(reclaimToken, chainId);
     await submit(
-      refundActions(tokenAddressForChain(reclaimToken, chainId), escrowAddress, row.refundSecret, walletAddress),
+      details.version === 3
+        ? refundActions(reclaimTokenAddress, linkEscrow, details.secret, row.refundSecret, walletAddress, await shadowAccountForClaim(), chainId!)
+        : legacyRefundActions(reclaimTokenAddress, linkEscrow, row.refundSecret, walletAddress),
       "Confirm taking back the expired link in your wallet. Proof generation can take several minutes…",
     );
     markRefunded(row.link);

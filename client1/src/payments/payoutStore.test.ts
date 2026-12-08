@@ -141,8 +141,9 @@ describe("markRefunded", () => {
 });
 
 describe("readClaimStatus", () => {
-  const escrowFor = (version: 1 | 2) => (version === 1 ? "0xe51" : "0xe52");
+  const escrowFor = (version: 1 | 2 | 3) => `0xe5${version}`;
   const V2_LINK = "https://app.test/#claim=0x1234&t=USDC&a=25&n=sepolia&v=2&x=2000";
+  const V3_LINK = "https://app.test/#claim=0x1234&t=USDC&a=25&n=sepolia&v=3&x=2000";
 
   it("reads the claimed flag for the link's commitment in the link's own escrow", async () => {
     const callContract = vi.fn().mockResolvedValue(["0x512", "0x17d7840", "0x1"]);
@@ -154,7 +155,13 @@ describe("readClaimStatus", () => {
     const callContract = vi.fn().mockResolvedValue(["0x512", "0x1", "0x7d0", "0xabc", "0x0"]);
     await expect(readClaimStatus({ callContract } as any, escrowFor, V2_LINK, 1999)).resolves.toBe("unclaimed");
     await expect(readClaimStatus({ callContract } as any, escrowFor, V2_LINK, 2000)).resolves.toBe("expired");
-    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe52", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234")] });
+    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe52", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234", 2)] });
+  });
+
+  it("reads v3 links from the v3 escrow under the link key's commitment", async () => {
+    const callContract = vi.fn().mockResolvedValue(["0x512", "0x1", "0x7d0", "0xabc", "0x0"]);
+    await expect(readClaimStatus({ callContract } as any, escrowFor, V3_LINK, 2000)).resolves.toBe("expired");
+    expect(callContract).toHaveBeenCalledWith({ contractAddress: "0xe53", entrypoint: "get_commitment", calldata: [claimCommitment("0x1234", 3)] });
   });
 
   it("reports unclaimed, unknown commitments and failures", async () => {

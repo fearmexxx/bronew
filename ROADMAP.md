@@ -24,10 +24,10 @@ Built on Sepolia (branch `claude/project-thread-om6v29`, PR #2):
 
 Known gaps:
 
-- **Claim front-running.** A claim reveals its secret in public calldata, so
-  someone watching pending transactions could claim first. Binding a claim
-  to the claimer needs the open note id before signing; that question is open
-  with StarkWare. This blocks Mainnet claim links.
+- **Claim front-running.** Fixed in claim escrow v3: a claim is signed over
+  the claimer's private shadow account and pays only that account, so a
+  copied claim fails. Needs a Sepolia deploy and wallet test, then the
+  external review, before Mainnet claim links.
 - New recipients need a little STRK for gas to claim. Paymasters cannot
   sponsor claims yet (`docs/spikes/sponsored-claims.md`).
 - Nothing above is on `main` or in production yet.
