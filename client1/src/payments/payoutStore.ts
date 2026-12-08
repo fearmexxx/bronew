@@ -33,6 +33,11 @@ export interface PayoutRecord {
   txHash?: string;
   /** Saved before sending so claim links survive a closed tab; cleared once confirmed. */
   pending?: boolean;
+  /** Team-facing name of the run, e.g. "March contractors". */
+  name?: string;
+  /** Batches paid together from one sheet share a run id. */
+  runId?: string;
+  batch?: { index: number; count: number };
   rows: PayoutRow[];
 }
 
@@ -151,7 +156,7 @@ const csvCell = (value: string) => (/[",\n]/.test(value) ? `"${value.replace(/"/
 
 /** One line per recipient, for accountants. Claim links are never exported. */
 export const payoutsToCsv = (records: PayoutRecord[], statuses: Record<string, ClaimStatus> = {}): string => {
-  const header = ["date", "network", "token", "recipient", "address", "amount", "method", "claim_status", "transaction"];
+  const header = ["date", "network", "token", "recipient", "address", "amount", "method", "claim_status", "transaction", "payout"];
   const lines = records.flatMap((record) =>
     record.rows.map((row) => [
       record.createdAt,
@@ -163,6 +168,7 @@ export const payoutsToCsv = (records: PayoutRecord[], statuses: Record<string, C
       row.via === "link" ? "claim link" : "direct",
       row.via === "link" ? (row.link ? statuses[row.link] ?? "unknown" : "unknown") : "",
       record.txHash ?? "",
+      record.name ?? "",
     ].map(csvCell).join(",")),
   );
   return [header.join(","), ...lines].join("\n");

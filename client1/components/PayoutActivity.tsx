@@ -21,6 +21,7 @@ interface PayoutActivityProps {
   onReclaim: (row: PayoutRow, record: PayoutRecord) => void;
   canReclaim: boolean;
   onReuse: (listText: string, token: string) => void;
+  title?: string;
 }
 
 const STATUS_STYLE: Record<ClaimStatus, string> = {
@@ -47,7 +48,7 @@ const formatDate = (iso: string) => {
 const formatExpiry = (seconds: number) =>
   new Date(seconds * 1000).toLocaleDateString(undefined, { dateStyle: "medium" });
 
-export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network, chainId, escrowFor, onReclaim, canReclaim, onReuse }) => {
+export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network, chainId, escrowFor, onReclaim, canReclaim, onReuse, title = "Payout history" }) => {
   const [statuses, setStatuses] = useState<Record<string, ClaimStatus>>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export const PayoutActivity: React.FC<PayoutActivityProps> = ({ records, network
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-semibold text-white">Payout history</p>
+          <p className="font-semibold text-white">{title}</p>
           <p className="text-xs text-gray-500">
             Saved in this browser only.{unclaimed > 0 ? ` ${unclaimed} claim link${unclaimed === 1 ? " is" : "s are"} still waiting. Send a reminder.` : ""}
           </p>

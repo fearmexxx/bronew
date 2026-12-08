@@ -3,7 +3,8 @@ import { Shield, Lock, Unlock, Send, RefreshCw, ExternalLink, AlertTriangle, Cop
 import { CampaignPayout } from "./CampaignPayout";
 import { PayoutActivity } from "./PayoutActivity";
 import { HandleCard } from "./HandleCard";
-import { deletePayout, loadPayouts, markRefunded, newPayoutId, savePayout, type PayoutRecord, type PayoutRow } from "../src/payments/payoutStore";
+import { loadPayouts, markRefunded, type PayoutRecord, type PayoutRow } from "../src/payments/payoutStore";
+import { NotRegisteredError, executePayout } from "../src/payments/executePayout";
 import { constants, num } from "starknet";
 import type { WALLET_API } from "@starknet-io/types-js";
 import { useAccount } from "../src/starknet/StarknetProvider";
@@ -12,7 +13,7 @@ import { depositAction, parseTokenAmount, transferAction, withdrawAction } from 
 import { recipientSourceLabel, resolveRecipient, type ResolvedRecipient } from "../src/payments/resolveRecipient";
 import { trackFunnel } from "../src/analytics/funnel";
 import type { PayoutPlan } from "../src/payments/payoutList";
-import { LINK_TTL_SECONDS, buildClaimLink, claimActions, claimEscrowAddress, newClaimSecret, parkClaimLinksActions, refundActions, type ClaimLinkDetails } from "../src/payments/claimLinks";
+import { claimActions, claimEscrowAddress, refundActions, type ClaimLinkDetails } from "../src/payments/claimLinks";
 import { publishReadinessCall } from "../src/payments/readiness";
 import { PAYMENT_TOKENS, PAYMENT_TOKEN_SYMBOLS, formatTokenAmount, tokenAddressForChain, type PaymentTokenSymbol } from "../src/payments/tokens";
 
@@ -29,8 +30,6 @@ const recipientType = (source: ResolvedRecipient["source"]) =>
     : source === "brother-id" ? "brother_id" as const
       : source === "brotherpay" ? "brotherpay_handle" as const
         : "address" as const;
-
-const isUserRejection = (error: any) => /reject|cancel|denied|declined/i.test(error?.message || String(error));
 
 const privacyError = (error: any): string => {
   const message = error?.message || error?.toString?.() || String(error);
@@ -209,75 +208,26 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
   });
 
   const handleCampaignPayout = (plan: PayoutPlan) => runAction(async () => {
-    const rows = [...plan.direct, ...plan.links];
-    const total = rows.reduce((sum, row) => sum + row.amount, 0n);
-    if (rows.length === 0) throw new Error("Add at least one recipient.");
-    if (total > privateBalance) throw new Error(`Insufficient private ${symbol} balance for this payout.`);
-    if (plan.links.length > 0 && !escrowAddress) throw new Error("Claim links are not available on this network.");
     setActivationInviteLink(null);
-    if (plan.links.length > 0 && escrowAddress) {
-      // The escrow refuses links above its per-token cap; catch that before any proof is generated.
-      const [cap] = await providerForChain(chainId).callContract({ contractAddress: escrowAddress, entrypoint: "max_amount", calldata: [tokenAddress] });
-      const tooLarge = plan.links.filter((row) => row.amount > BigInt(cap ?? 0));
-      if (BigInt(cap ?? 0) === 0n) throw new Error(`Claim links don't accept ${symbol} on this network yet.`);
-      if (tooLarge.length > 0) {
-        throw new Error(`Claim links are capped at ${formatTokenAmount(BigInt(cap), token.decimals)} ${symbol} each. Lower the amount for ${tooLarge.map((row) => row.recipient.label).join(", ")}, or ask them to activate privacy so they can be paid directly.`);
-      }
-    }
-    const expiresAt = Math.floor(Date.now() / 1000) + LINK_TTL_SECONDS;
-    const linkEntries = plan.links.map((row) => ({ row, secret: newClaimSecret(), refundSecret: newClaimSecret(), amount: row.amount, expiresAt }));
-    const base = `${window.location.origin}${window.location.pathname}`;
-    const network = isMainnet ? "mainnet" : "sepolia";
-    const linkFor = new Map(linkEntries.map((entry) => [entry.row, { link: buildClaimLink(base, { secret: entry.secret, token: symbol, amount: formatTokenAmount(entry.row.amount, token.decimals), network, version: 2, expiresAt }), refundSecret: entry.refundSecret }]));
-    const record: PayoutRecord = {
-      id: newPayoutId(),
-      createdAt: new Date().toISOString(),
-      network,
-      token: symbol,
-      total: `${formatTokenAmount(total, token.decimals)} ${symbol}`,
-      pending: true,
-      rows: rows.map((row) => ({
-        label: row.recipient.label,
-        address: row.recipient.address,
-        amount: `${formatTokenAmount(row.amount, token.decimals)} ${symbol}`,
-        via: linkFor.has(row) ? "link" as const : "direct" as const,
-        ...(linkFor.has(row) ? { ...linkFor.get(row)!, expiresAt } : {}),
-      })),
-    };
-    // Claim and refund secrets exist only here. Save them before the wallet
-    // sends anything, so a closed tab or a lost confirmation can't strand the funds.
-    const saved = savePayout(record);
-    if (linkEntries.length > 0 && !saved) {
-      throw new Error("This browser won't save payout history (storage is full or blocked), so claim links would be lost. Free up site storage or leave private browsing, then try again.");
-    }
-    setPayouts(loadPayouts());
-    let sent = false;
+    const rowCount = plan.direct.length + plan.links.length;
     try {
-      const payoutTx = await submit(
-        [
-          ...plan.direct.map((row) => transferAction(tokenAddress, row.amount, row.recipient.address)),
-          ...(escrowAddress ? parkClaimLinksActions(tokenAddress, escrowAddress, linkEntries) : []),
-        ],
-        `Confirm one private payout to ${rows.length} recipient${rows.length === 1 ? "" : "s"}. Recipients and amounts are protected by STRK20…`,
-        (transactionHash) => {
-          sent = true;
-          savePayout({ ...record, txHash: transactionHash });
-        },
-      );
-      savePayout({ ...record, txHash: payoutTx, pending: false });
-      setPayouts(loadPayouts());
-      const issuedCount = linkEntries.length;
-      setStatusMsg(`Privately paid ${formatTokenAmount(total, token.decimals)} ${symbol} to ${rows.length} recipient${rows.length === 1 ? "" : "s"} in one transaction.${issuedCount ? ` Send each claim link from Payout history below to its recipient, in a private message.` : ""}`);
+      const { record } = await executePayout({
+        plan,
+        token,
+        tokenAddress,
+        network: isMainnet ? "mainnet" : "sepolia",
+        escrowAddress,
+        available: privateBalance,
+        linkBase: `${window.location.origin}${window.location.pathname}`,
+        provider: providerForChain(chainId),
+        submit,
+        onSaved: () => setPayouts(loadPayouts()),
+      });
+      const issuedCount = record.rows.filter((row) => row.via === "link").length;
+      setStatusMsg(`Privately paid ${record.total} to ${rowCount} recipient${rowCount === 1 ? "" : "s"} in one transaction.${issuedCount ? ` Send each claim link from Payout history below to its recipient, in a private message.` : ""}`);
       trackFunnel("campaign_payout_confirmed", { network: isMainnet ? "mainnet" : "sepolia" });
     } catch (error: any) {
-      // Keep the record unless the wallet clearly never sent it: its links may hold funds.
-      if (!sent && (isUserRejection(error) || /NOT_REGISTERED/i.test(error?.message || String(error)))) deletePayout(record.id);
-      setPayouts(loadPayouts());
-      if (/NOT_REGISTERED/i.test(error?.message || String(error))) {
-        setActivationInviteLink(`${window.location.origin}${window.location.pathname}?invite=1`);
-        throw new Error("At least one directly paid recipient has not activated STRK20 privacy, so the wallet could not build the payout and nothing was submitted. Turn on claim links, or share the activation invite below and retry.");
-      }
-      if (sent) throw new Error(`The payout was sent, but its confirmation could not be read (${error?.message || error}). Its claim links are saved in Payout history; use Check claims there in a few minutes.`);
+      if (error instanceof NotRegisteredError) setActivationInviteLink(`${window.location.origin}${window.location.pathname}?invite=1`);
       throw error;
     }
   });
