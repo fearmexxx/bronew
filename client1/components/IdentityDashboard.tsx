@@ -272,7 +272,7 @@ export const IdentityDashboard: React.FC<IdentityDashboardProps> = ({ walletAddr
                         className="fixed inset-0 z-40"
                         onClick={() => setIsDropdownOpen(false)}
                       />
-                      <div className="absolute left-0 mt-2 w-64 rounded-2xl bg-[#121212] border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.9)] z-50 p-2 space-y-1 backdrop-blur-2xl">
+                      <div className="absolute left-0 mt-2 w-64 rounded-2xl bg-[#22123A] border border-white/15 shadow-[0_20px_50px_rgba(10,3,20,0.9)] z-50 p-2 space-y-1 backdrop-blur-2xl">
                         <div className="px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                           Select Main Domain
                         </div>
@@ -326,7 +326,7 @@ export const IdentityDashboard: React.FC<IdentityDashboardProps> = ({ walletAddr
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => onNavigateView && onNavigateView('private-wallet')}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-medium text-sm transition-all shadow-lg shadow-orange-500/20 flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-g-glow hover:brightness-105 text-ink font-semibold text-sm transition-all shadow-lg shadow-orange-500/20 flex items-center gap-2 cursor-pointer"
             >
               <Shield className="w-4 h-4" />
               Private Wallet
@@ -491,7 +491,7 @@ export const IdentityDashboard: React.FC<IdentityDashboardProps> = ({ walletAddr
       {/* Register AI Agent Modal */}
       {isAgentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-3xl bg-[#111] border border-white/10 p-6 space-y-6 shadow-2xl">
+          <div className="relative w-full max-w-lg rounded-3xl bg-[#22123A] border border-white/10 p-6 space-y-6 shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Bot className="w-5 h-5 text-purple-400" />

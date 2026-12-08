@@ -30,7 +30,7 @@ const BackIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 const CheckIcon: React.FC<{ className?: string }> = ({ className }) => (
-    <svg xmlns="http://www.w3.org/2000/svg" className={className || "h-12 w-12 text-[#00f2a1]"} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg xmlns="http://www.w3.org/2000/svg" className={className || "h-12 w-12 text-[#CC8B79]"} fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
     </svg>
 );
@@ -161,7 +161,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                     <div
                         key={period.years}
                         onClick={() => setSelectedYears(period.years)}
-                        className={`group relative p-4 rounded-xl cursor-pointer transition-all border-2 overflow-hidden ${selectedYears === period.years ? 'border-[#00c6ff] bg-[#00c6ff]/5' : 'border-white/5 bg-white/5 hover:border-white/10 hover:bg-white/10'}`}
+                        className={`group relative p-4 rounded-xl cursor-pointer transition-all border-2 overflow-hidden ${selectedYears === period.years ? 'border-[#FAAE7B] bg-[#FAAE7B]/5' : 'border-white/5 bg-white/5 hover:border-white/10 hover:bg-white/10'}`}
                     >
                         {selectedYears === period.years && (
                              <div className="absolute top-0 right-0 p-2">
@@ -178,7 +178,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                             <div className="text-right">
                                 {yearPrices[period.years] ? (
                                     <>
-                                        <span className={`text-xl font-display font-bold ${selectedYears === period.years ? 'text-[#00c6ff]' : 'text-white'}`}>
+                                        <span className={`text-xl font-display font-bold ${selectedYears === period.years ? 'text-[#FAAE7B]' : 'text-white'}`}>
                                             {formatSTRK(yearPrices[period.years])}
                                         </span>
                                         <span className="ml-1 text-xs text-gray-400 font-bold">STRK</span>
@@ -194,8 +194,8 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
 
             <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex justify-between items-center backdrop-blur-sm">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-[#00c6ff]/10 flex items-center justify-center border border-[#00c6ff]/20">
-                        <svg className="h-4 w-4 text-[#00c6ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <div className="h-8 w-8 rounded-full bg-[#FAAE7B]/10 flex items-center justify-center border border-[#FAAE7B]/20">
+                        <svg className="h-4 w-4 text-[#FAAE7B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                     </div>
@@ -227,14 +227,14 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                             </div>
                             <div className="relative group">
                                 <input 
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:border-[#00c6ff] focus:ring-1 focus:ring-[#00c6ff]/20 outline-none transition-all"
+                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:border-[#FAAE7B] focus:ring-1 focus:ring-[#FAAE7B]/20 outline-none transition-all"
                                     value={value}
                                     maxLength={31}
                                     placeholder={`e.g. ${key === 'avatar' ? 'https://...' : key === 'twitter' ? '@handle' : 'Your text...'}`}
                                     onChange={(e) => setRecords(prev => ({...prev, [key]: e.target.value}))}
                                 />
                                 <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none opacity-20 group-focus-within:opacity-100 transition-opacity">
-                                     <svg className="h-4 w-4 text-[#00c6ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                     <svg className="h-4 w-4 text-[#FAAE7B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                     </svg>
                                 </div>
@@ -248,9 +248,9 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
             <div className="pt-2">
                 <div className="h-px bg-white/5 mb-4"></div>
                 <div className="space-y-1.5">
-                    <label className="text-[10px] uppercase font-black text-[#00f2a1] tracking-widest">Growth Referrer</label>
+                    <label className="text-[10px] uppercase font-black text-[#CC8B79] tracking-widest">Growth Referrer</label>
                     <input 
-                        className="w-full bg-[#00f2a1]/5 border border-[#00f2a1]/10 rounded-xl px-4 py-3 text-white text-sm focus:border-[#00f2a1] focus:ring-1 focus:ring-[#00f2a1]/20 outline-none transition-all"
+                        className="w-full bg-[#CC8B79]/5 border border-[#CC8B79]/10 rounded-xl px-4 py-3 text-white text-sm focus:border-[#CC8B79] focus:ring-1 focus:ring-[#CC8B79]/20 outline-none transition-all"
                         value={referrer}
                         placeholder="0x... (Help us grow!)"
                         onChange={(e) => setReferrer(e.target.value)}
@@ -284,7 +284,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                 </div>
                 <div className="flex justify-between items-center">
                     <span className="text-gray-400 text-sm font-medium">Meta Records</span>
-                    <span className="px-2 py-0.5 rounded bg-white/5 text-xs text-[#00c6ff] border border-white/10">
+                    <span className="px-2 py-0.5 rounded bg-white/5 text-xs text-[#FAAE7B] border border-white/10">
                          {Object.values(records).filter(Boolean).length} Active
                     </span>
                 </div>
@@ -295,7 +295,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                     <span className="text-white font-bold">Registration Fee</span>
                     <div className="text-right">
                         <span className="text-3xl font-display font-black text-gradient tracking-tighter text-white">{formatSTRK(hexPrice)}</span>
-                        <span className="ml-1 text-sm text-[#00c6ff] font-bold">STRK</span>
+                        <span className="ml-1 text-sm text-[#FAAE7B] font-bold">STRK</span>
                     </div>
                 </div>
             </div>
@@ -308,8 +308,8 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
 
     const renderStep4 = () => (
         <div className="space-y-6 flex flex-col items-center justify-center py-4 animate-in zoom-in-95 duration-500">
-             <div className="h-20 w-20 rounded-full bg-[#00f2a1]/10 border-2 border-[#00f2a1]/20 flex items-center justify-center mb-2 shadow-[0_0_30px_rgba(0,242,161,0.15)]">
-                <CheckIcon className="h-10 w-10 text-[#00f2a1]" />
+             <div className="h-20 w-20 rounded-full bg-[#CC8B79]/10 border-2 border-[#CC8B79]/20 flex items-center justify-center mb-2 shadow-[0_0_30px_rgba(204,139,121,0.15)]">
+                <CheckIcon className="h-10 w-10 text-[#CC8B79]" />
             </div>
 
             <div className="text-center space-y-2">
@@ -319,16 +319,16 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                 </p>
             </div>
 
-            <div className="w-full glass-panel rounded-2xl p-6 border-[#00f2a1]/20 bg-[#00f2a1]/5 relative overflow-hidden">
-                <div className="absolute top-0 right-0 font-display font-black text-6xl text-[#00f2a1]/5 -mr-4 -mt-4 italic">BNS</div>
+            <div className="w-full glass-panel rounded-2xl p-6 border-[#CC8B79]/20 bg-[#CC8B79]/5 relative overflow-hidden">
+                <div className="absolute top-0 right-0 font-display font-black text-6xl text-[#CC8B79]/5 -mr-4 -mt-4 italic">BNS</div>
                 <div className="space-y-4 relative z-10 text-white">
                     <div className="flex items-center gap-3">
-                        <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#00f2a1] to-[#00c6ff] flex items-center justify-center text-black font-black text-xl shadow-lg">
+                        <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#CC8B79] to-[#FAAE7B] flex items-center justify-center text-black font-black text-xl shadow-lg">
                            {domainName.charAt(0).toUpperCase()}
                         </div>
                         <div>
                              <p className="text-lg font-display font-bold text-white tracking-tight">{domainName.replace('.real', '')}<span className="text-gray-500 text-sm">.real</span></p>
-                             <p className="text-[10px] text-[#00f2a1] uppercase tracking-widest font-black">Minted Successfully</p>
+                             <p className="text-[10px] text-[#CC8B79] uppercase tracking-widest font-black">Minted Successfully</p>
                         </div>
                     </div>
                 </div>
@@ -351,7 +351,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                         if (onViewProfile) onViewProfile();
                         handleClose();
                     }}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#00c6ff]/20 uppercase tracking-widest text-xs"
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B] text-black font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#FAAE7B]/20 uppercase tracking-widest text-xs"
                 >
                     View My Identities
                 </button>
@@ -369,8 +369,8 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                 onClick={e => e.stopPropagation()}
             >
                 {/* Background Decor */}
-                <div className="absolute -top-24 -left-24 w-48 h-48 bg-[#00f2a1]/10 rounded-full blur-[80px] pointer-events-none"></div>
-                <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-[#00c6ff]/10 rounded-full blur-[80px] pointer-events-none"></div>
+                <div className="absolute -top-24 -left-24 w-48 h-48 bg-[#CC8B79]/10 rounded-full blur-[80px] pointer-events-none"></div>
+                <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-[#FAAE7B]/10 rounded-full blur-[80px] pointer-events-none"></div>
 
                 {/* Header */}
                 <div className="flex items-start justify-between mb-8 relative z-10 text-white">
@@ -381,12 +381,12 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                                     <BackIcon className="h-5 w-5 text-gray-400 group-hover:text-white transition-colors" />
                                 </button>
                             )}
-                            <div className="inline-flex px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-[#00c6ff]">
+                            <div className="inline-flex px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-[#FAAE7B]">
                                 {step === 4 ? 'Complete' : `Step ${step} of 3`}
                             </div>
                         </div>
                         {step < 4 && (
-                            <div className="mt-2 text-xs font-bold text-[#00c6ff] flex items-center gap-1.5 opacity-80 decoration-[#00c6ff]/30 underline underline-offset-4">
+                            <div className="mt-2 text-xs font-bold text-[#FAAE7B] flex items-center gap-1.5 opacity-80 decoration-[#FAAE7B]/30 underline underline-offset-4">
                                 <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
@@ -415,7 +415,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                         {[1, 2, 3].map(s => (
                             <div 
                                 key={s} 
-                                className={`h-1.5 rounded-full transition-all duration-500 ${s === step ? 'w-8 bg-gradient-to-r from-[#00f2a1] to-[#00c6ff]' : s < step ? 'w-4 bg-[#00f2a1]/40' : 'w-4 bg-white/10'}`}
+                                className={`h-1.5 rounded-full transition-all duration-500 ${s === step ? 'w-8 bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B]' : s < step ? 'w-4 bg-[#CC8B79]/40' : 'w-4 bg-white/10'}`}
                             ></div>
                         ))}
                     </div>
@@ -428,7 +428,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                              <button 
                                 onClick={nextStep} 
                                 disabled={step === 1 && (!isConnected || !isSepolia)}
-                                className="w-full py-4 rounded-2xl bg-white text-black font-black hover:bg-gray-100 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-xl uppercase tracking-widest text-xs disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-full py-4 rounded-2xl bg-g-glow text-ink font-black hover:brightness-110 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-xl uppercase tracking-widest text-xs disabled:opacity-30 disabled:cursor-not-allowed"
                             >
                                 {!isConnected && step === 1 ? 'Connect Wallet to Continue' : !isSepolia && step === 1 ? 'Switch to Sepolia to Register' : `Continue to ${step === 1 ? 'Profile' : 'Review'}`}
                             </button>
@@ -436,7 +436,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                             <button 
                                 onClick={onRegister} 
                                 disabled={!isConnected || !isSepolia || isSubmitting}
-                                className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#00c6ff]/20 disabled:opacity-30 disabled:hover:scale-100 uppercase tracking-widest text-xs flex items-center justify-center gap-3"
+                                className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B] text-black font-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-[#FAAE7B]/20 disabled:opacity-30 disabled:hover:scale-100 uppercase tracking-widest text-xs flex items-center justify-center gap-3"
                             >
                                 {isSubmitting ? (
                                     <>
@@ -449,7 +449,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
                     </div>
                 )}
                 {step < 4 && isConnected && !isSepolia && (
-                    <button onClick={handleSwitchToSepolia} disabled={isSwitchingNetwork} className="mt-3 w-full py-3 rounded-2xl border border-[#00c6ff]/30 bg-[#00c6ff]/10 text-[#00c6ff] font-bold text-xs uppercase tracking-widest disabled:opacity-50">
+                    <button onClick={handleSwitchToSepolia} disabled={isSwitchingNetwork} className="mt-3 w-full py-3 rounded-2xl border border-[#FAAE7B]/30 bg-[#FAAE7B]/10 text-[#FAAE7B] font-bold text-xs uppercase tracking-widest disabled:opacity-50">
                         {isSwitchingNetwork ? 'Waiting for wallet…' : 'Switch wallet to Sepolia'}
                     </button>
                 )}

@@ -405,7 +405,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
           <Lock className="w-3.5 h-3.5" /> STRK20 · {isMainnet ? "Mainnet" : "Sepolia"}
         </div>
-        <h2 className="text-3xl font-bold font-display text-white">Private Payments</h2>
+        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight font-display text-white">Private <span className="text-gradient-warm">payments</span></h2>
         <p className="text-gray-400 max-w-2xl mx-auto">
           Encrypted-note balances and STARK-proven transfers managed by your privacy-enabled wallet. BrotherPay never receives your viewing key.
         </p>
@@ -490,7 +490,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
           </div>
           <div className="ml-auto flex rounded-xl border border-white/10 p-1" role="group" aria-label="Token">
             {PAYMENT_TOKEN_SYMBOLS.map((option) => (
-              <button key={option} onClick={() => { setTokenSymbol(option); setPrivateBalance(0n); }} disabled={isProcessing} className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${tokenSymbol === option ? "bg-white text-black" : "text-gray-400 hover:text-white"}`}>
+              <button key={option} onClick={() => { setTokenSymbol(option); setPrivateBalance(0n); }} disabled={isProcessing} className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${tokenSymbol === option ? "bg-g-glow text-ink" : "text-gray-400 hover:text-white"}`}>
                 {option}
               </button>
             ))}
@@ -539,16 +539,16 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
 
       <div className="flex rounded-2xl bg-white/[0.03] border border-white/10 p-1">
         {(["shield", "send", "payout", "unshield"] as const).map((tab) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 py-3 rounded-xl capitalize font-semibold transition ${activeTab === tab ? "bg-orange-500 text-black" : "text-gray-400 hover:text-white"}`}>
+          <button key={tab} onClick={() => setActiveTab(tab)} className={`flex-1 py-3 rounded-xl capitalize font-semibold transition ${activeTab === tab ? "bg-g-glow text-ink shadow-[0_8px_20px_-10px_rgba(250,174,123,0.8)]" : "text-gray-400 hover:text-white"}`}>
             {tab}
           </button>
         ))}
       </div>
 
-      <div className="rounded-3xl border border-white/10 bg-[#0d0d0d] p-6 sm:p-8 space-y-6">
+      <div className="rounded-3xl border border-white/10 bg-[#1A0B2E] p-6 sm:p-8 space-y-6">
         {activeTab === "shield" && <>
           <label className="block text-sm text-gray-300">{symbol} to shield<input value={shieldAmount} onChange={(e) => setShieldAmount(e.target.value)} className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white font-mono" /></label>
-          <button onClick={handleShield} disabled={!canTransact} className="w-full py-4 rounded-xl bg-orange-500 text-black font-bold disabled:opacity-40 flex items-center justify-center gap-2"><Shield className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Shield with STRK20"}</button>
+          <button onClick={handleShield} disabled={!canTransact} className="w-full py-4 rounded-xl bg-g-glow text-ink font-bold shadow-[0_10px_30px_-12px_rgba(250,174,123,0.7)] hover:brightness-105 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2"><Shield className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Shield with STRK20"}</button>
         </>}
         {activeTab === "send" && <>
           <label className="block text-sm text-gray-300">Recipient @handle, .stark name, .real name, or Starknet address<input value={sendToDomain} onChange={(e) => { setSendToDomain(e.target.value); setResolvedRecipient(null); resolvedRecipientKeyRef.current = null; setActivationInviteLink(null); }} onBlur={() => void previewRecipient()} placeholder="@alice, alice.stark or 0x…" className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white" /></label>
@@ -560,7 +560,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
             </div>
           )}
           <label className="block text-sm text-gray-300">Private {symbol} amount<input value={sendAmount} onChange={(e) => setSendAmount(e.target.value)} className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white font-mono" /></label>
-          <button onClick={handlePrivateSend} disabled={!canTransact} className="w-full py-4 rounded-xl bg-emerald-400 text-black font-bold disabled:opacity-40 flex items-center justify-center gap-2"><Send className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Private transfer"}</button>
+          <button onClick={handlePrivateSend} disabled={!canTransact} className="w-full py-4 rounded-xl bg-g-glow text-ink font-bold shadow-[0_10px_30px_-12px_rgba(250,174,123,0.7)] hover:brightness-105 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2"><Send className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Private transfer"}</button>
         </>}
         {activeTab === "payout" && (
           <CampaignPayout
@@ -576,7 +576,7 @@ export const PrivateWallet: React.FC<PrivateWalletProps> = ({ walletAddress, ini
         )}
         {activeTab === "unshield" && <>
           <label className="block text-sm text-gray-300">{symbol} to unshield<input value={unshieldAmount} onChange={(e) => setUnshieldAmount(e.target.value)} className="mt-2 w-full rounded-xl bg-black border border-white/10 p-4 text-white font-mono" /></label>
-          <button onClick={handleUnshield} disabled={!canTransact} className="w-full py-4 rounded-xl bg-white text-black font-bold disabled:opacity-40 flex items-center justify-center gap-2"><Unlock className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Unshield to public wallet"}</button>
+          <button onClick={handleUnshield} disabled={!canTransact} className="w-full py-4 rounded-xl border border-orange-300/40 bg-white/5 text-orange-100 font-bold hover:bg-white/10 disabled:opacity-40 flex items-center justify-center gap-2"><Unlock className="w-5 h-5" />{isProcessing ? "Generating proof…" : "Unshield to public wallet"}</button>
         </>}
       </div>
 

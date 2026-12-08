@@ -94,7 +94,7 @@ export const PrivateContacts: React.FC<PrivateContactsProps> = ({ onSendClick })
           />
           <button
             onClick={handleAddContact}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-orange-500/20"
+            className="px-5 py-2.5 rounded-xl bg-g-glow hover:brightness-105 text-ink font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-orange-500/20"
           >
             <Plus className="w-4 h-4" />
             Add Contact
