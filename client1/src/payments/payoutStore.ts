@@ -181,7 +181,7 @@ export const xDmUrl = (link: string, amount: string) =>
 /**
  * Reads whether a link's parked amount was claimed. The escrow's
  * get_commitment returns (token, amount, claimed) in v1 and
- * (token, amount, expires_at, refund_hash, claimed) in v2.
+ * (token, amount, expires_at, refund_hash, claimed) in v2 and v3.
  */
 export const readClaimStatus = async (
   provider: Pick<RpcProvider, "callContract">,
@@ -200,7 +200,7 @@ export const readClaimStatus = async (
     });
     if (result.length < 3 || BigInt(result[0]) === 0n) return "unknown";
     if (BigInt(result[result.length - 1]) === 1n) return "claimed";
-    const expiresAt = details.version === 2 && result.length >= 5 ? Number(BigInt(result[2])) : 0;
+    const expiresAt = details.version >= 2 && result.length >= 5 ? Number(BigInt(result[2])) : 0;
     return expiresAt && now >= expiresAt ? "expired" : "unclaimed";
   } catch {
     return "unknown";
