@@ -36,14 +36,14 @@ const ActivityTicker: React.FC = () => {
 
     if (events.length === 0) {
         return (
-            <div className="w-full bg-[#161B22]/80 border-y border-white/5 backdrop-blur-sm py-2 text-center text-xs text-gray-500">
+            <div className="w-full bg-[#22123A]/80 border-y border-white/5 backdrop-blur-sm py-2 text-center text-xs text-gray-500">
                 Loading verified Sepolia contract activity…
             </div>
         );
     }
 
     return (
-        <div className="w-full bg-[#161B22]/80 border-y border-white/5 backdrop-blur-sm overflow-hidden py-2">
+        <div className="w-full bg-[#22123A]/80 border-y border-white/5 backdrop-blur-sm overflow-hidden py-2">
             <div className="flex animate-scroll-left pause-animation">
                 {/* Duplicate the events to create a seamless loop */}
                 {[...events, ...events].map((event, index) => (

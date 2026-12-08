@@ -203,7 +203,7 @@ const DomainList: React.FC = () => {
                 {domains.map((domain, index) => {
                     const Icon = domainIcons[index % domainIcons.length];
                     return (
-                        <div key={domain.id} className="bg-[#0D1117]/80 p-3 sm:p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 list-item-hover">
+                        <div key={domain.id} className="bg-[#1A0B2E]/80 p-3 sm:p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 list-item-hover">
                             <div className="flex-grow flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
                                 <div className="bg-black/20 p-2 sm:p-3 rounded-full border border-gray-700 flex-shrink-0">
                                     <Icon className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" />
@@ -223,7 +223,7 @@ const DomainList: React.FC = () => {
                             </div>
                             <div className="flex items-center flex-wrap gap-2 justify-start sm:justify-end w-full sm:w-auto">
                                 <button onClick={() => handleManageClick(domain)} className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm bg-gray-700/80 text-white font-semibold rounded-full hover:bg-gray-700 btn-hover-effect">Manage</button>
-                                <button onClick={() => handleRenewClick(domain)} className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm border border-[#00c6ff] text-white font-semibold rounded-full hover:bg-[#00c6ff]/20 btn-hover-effect">Renew</button>
+                                <button onClick={() => handleRenewClick(domain)} className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm border border-[#FAAE7B] text-white font-semibold rounded-full hover:bg-[#FAAE7B]/20 btn-hover-effect">Renew</button>
                             </div>
                         </div>
                     );

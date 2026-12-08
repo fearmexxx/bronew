@@ -151,7 +151,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
     const renderMainView = () => (
         <div className="space-y-2 sm:space-y-3">
             <div 
-                className="bg-[#0D1117]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#0D1117] transition-colors"
+                className="bg-[#1A0B2E]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#1A0B2E] transition-colors"
                 onClick={() => setView('records')}
             >
                 <RecordIcon className="h-5 w-5 sm:h-6 sm:w-6 mr-3 sm:mr-4 flex-shrink-0" />
@@ -161,7 +161,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                 </div>
             </div>
              <div 
-                className={`bg-[#0D1117]/50 p-3 sm:p-4 rounded-lg flex items-center transition-colors ${isPrimary ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-[#0D1117]'}`}
+                className={`bg-[#1A0B2E]/50 p-3 sm:p-4 rounded-lg flex items-center transition-colors ${isPrimary ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-[#1A0B2E]'}`}
                 onClick={async () => {
                     if (isPrimary) return;
                     setIsSubmitting(true);
@@ -178,13 +178,13 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                 <RedirectIcon className="h-5 w-5 sm:h-6 sm:w-6 mr-3 sm:mr-4 flex-shrink-0" />
                 <div className="min-w-0">
                     <h3 className="font-semibold text-white text-sm sm:text-base">Set Primary Domain</h3>
-                    <p className={`text-xs sm:text-sm ${isPrimary ? 'text-[#00f2a1]' : 'text-cyan-400'}`}>
+                    <p className={`text-xs sm:text-sm ${isPrimary ? 'text-[#CC8B79]' : 'text-cyan-400'}`}>
                         {isPrimary ? 'Current Primary Domain' : 'Point this domain to your address'}
                     </p>
                 </div>
             </div>
             <div 
-                className="bg-[#0D1117]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#0D1117] transition-colors"
+                className="bg-[#1A0B2E]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#1A0B2E] transition-colors"
                 onClick={() => setView('transfer')}
             >
                 <DetailsIcon className="h-5 w-5 sm:h-6 sm:w-6 mr-3 sm:mr-4 flex-shrink-0" />
@@ -194,7 +194,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                 </div>
             </div>
              <div 
-                className="bg-[#0D1117]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#0D1117] transition-colors"
+                className="bg-[#1A0B2E]/50 p-3 sm:p-4 rounded-lg flex items-center cursor-pointer hover:bg-[#1A0B2E] transition-colors"
                 onClick={() => setView('details')}
             >
                 <DetailsIcon className="h-5 w-5 sm:h-6 sm:w-6 mr-3 sm:mr-4 flex-shrink-0" />
@@ -224,7 +224,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                         <label className="text-xs uppercase font-bold text-gray-500">{key}</label>
                         <div className="flex gap-2">
                             <input 
-                                className="flex-1 bg-[#0a0a0a] border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:border-cyan-500 outline-none"
+                                className="flex-1 bg-[#1A0B2E] border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:border-cyan-500 outline-none"
                                 value={value}
                                 placeholder={`Enter ${key}`}
                                 onChange={(e) => setRecords(prev => ({...prev, [key]: e.target.value}))}
@@ -284,7 +284,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
         <div className="space-y-3 sm:space-y-4 text-xs sm:text-sm">
             <p className="text-gray-300 text-sm sm:text-base">Enter the recipient Starknet address. You must be the current owner.</p>
             <input
-                className="w-full bg-[#0D1117] border-2 border-gray-700 focus:border-[#00c6ff] focus:ring-0 rounded-lg text-white px-3 py-2 text-sm sm:text-base"
+                className="w-full bg-[#1A0B2E] border-2 border-gray-700 focus:border-[#FAAE7B] focus:ring-0 rounded-lg text-white px-3 py-2 text-sm sm:text-base"
                 placeholder="0x..."
                 value={toAddress}
                 onChange={(e) => setToAddress(e.target.value)}
@@ -301,7 +301,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                     }
                 }}
                 disabled={!isConnected || !toAddress || isSubmitting}
-                className="w-full py-2.5 sm:py-3 rounded-lg bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-sm sm:text-base"
+                className="w-full py-2.5 sm:py-3 rounded-lg bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B] text-black font-bold hover:opacity-90 transition-opacity disabled:opacity-50 text-sm sm:text-base"
             >
                 {isSubmitting ? 'Transferring...' : 'Transfer'}
             </button>
@@ -314,7 +314,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
             onClick={handleClose}
         >
             <div 
-                className={`w-full max-w-md bg-[#161B22] shadow-2xl flex flex-col text-white rounded-xl sm:rounded-2xl gradient-border max-h-[90vh] ${isClosing ? 'animate-fade-out-scale-down' : 'animate-fade-in-scale-up'}`}
+                className={`w-full max-w-md bg-[#22123A] shadow-2xl flex flex-col text-white rounded-xl sm:rounded-2xl gradient-border max-h-[90vh] ${isClosing ? 'animate-fade-out-scale-down' : 'animate-fade-in-scale-up'}`}
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}
@@ -341,7 +341,7 @@ const ManageDomainModal: React.FC<ManageDomainModalProps> = ({ domain, onClose }
                 
                 {/* Content */}
                 <div className="flex-grow overflow-y-auto px-4 sm:px-6 pb-4 sm:pb-6">
-                    <div className="bg-[#0D1117] p-3 sm:p-4 rounded-lg mb-4 sm:mb-6">
+                    <div className="bg-[#1A0B2E] p-3 sm:p-4 rounded-lg mb-4 sm:mb-6">
                         <p className="text-lg sm:text-xl md:text-2xl font-semibold text-center break-words">@{domain.name.replace('.real', '')}</p>
                     </div>
                     {view === 'main' ? renderMainView() : 

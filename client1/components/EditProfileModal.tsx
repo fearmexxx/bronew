@@ -139,7 +139,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose, onSuccess 
 
     return (
         <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ${isClosing ? 'opacity-0' : 'opacity-100'}`}>
-            <div className={`relative w-full max-w-2xl bg-[#161B22] border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 ${isClosing ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
+            <div className={`relative w-full max-w-2xl bg-[#22123A] border border-white/10 rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 ${isClosing ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-white/5 bg-white/5">
                     <h2 className="text-2xl font-bold text-white">Edit Profile</h2>
@@ -178,7 +178,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose, onSuccess 
                                     value={nickname}
                                     onChange={(e) => setNickname(e.target.value)}
                                     placeholder="Enter your display name"
-                                    className="w-full bg-[#0D1117] border border-white/10 rounded-2xl p-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-cyan-500/50 transition-all font-mono"
+                                    className="w-full bg-[#1A0B2E] border border-white/10 rounded-2xl p-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-cyan-500/50 transition-all font-mono"
                                 />
                             </div>
 
@@ -244,7 +244,7 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose, onSuccess 
                     <button 
                         onClick={handleSave}
                         disabled={!primaryDomain || isSaving}
-                        className="flex-1 px-6 py-3 bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black font-bold rounded-2xl hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-cyan-500/20"
+                        className="flex-1 px-6 py-3 bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B] text-black font-bold rounded-2xl hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-cyan-500/20"
                     >
                         {isSaving ? "Saving..." : "Save Changes"}
                     </button>

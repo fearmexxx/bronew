@@ -68,6 +68,21 @@ jobs:
           npm run build
           npm test
 
+  payouts:
+    name: Private Batch Payouts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Typecheck & Test Payouts
+        run: |
+          cd payouts
+          npm ci
+          npm run typecheck
+          npm test
+
   resolver:
     name: Resolver API
     runs-on: ubuntu-latest

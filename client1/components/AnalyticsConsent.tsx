@@ -38,7 +38,7 @@ const AnalyticsConsent: React.FC = () => {
     <>
       {consent === "granted" && <Analytics mode="production" beforeSend={redactUrl} />}
       {consent === "unknown" && (
-        <aside className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#111]/95 p-4 shadow-2xl backdrop-blur-xl" aria-label="Analytics preference">
+        <aside className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-xl rounded-2xl border border-white/10 bg-[#22123A]/95 p-4 shadow-2xl backdrop-blur-xl" aria-label="Analytics preference">
           <p className="text-sm font-semibold text-white">Help improve private payments?</p>
           <p className="mt-1 text-xs leading-relaxed text-gray-400">Share anonymous funnel events such as “wallet connected” or “private send completed.” We never include wallet addresses, amounts, names, transaction hashes, or viewing keys.</p>
           <div className="mt-3 flex gap-2">

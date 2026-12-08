@@ -8,25 +8,30 @@
   <meta name="description" content="Pay KOLs, ambassadors and bounty winners in USDC on Starknet. One approval for the whole list, amounts and recipients kept private, and a claim link for anyone not set up yet.">
   <meta property="og:title" content="BrotherPay: private USDC payouts on Starknet">
   <meta property="og:description" content="One approval for the whole list. Private by default. Claim links for everyone else.">
-  <meta name="theme-color" content="#0b0d10">
+  <meta name="theme-color" content="#1A0B2E">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b0d10;
-      --surface: #12161b;
-      --surface-2: #181d24;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-strong: rgba(255, 255, 255, 0.16);
-      --text: #eef1f4;
-      --muted: #98a2ae;
-      --faint: #66707c;
-      --accent: #ff7a1a;
-      --accent-ink: #160a00;
-      --ok: #34d399;
-      --link: #c4b5fd;
+      /* Palette: peach #FAAE7B, clay #CC8B79, rose #9F6976, plum #714674, violet #432371 */
+      --bg: #1A0B2E;
+      --surface: #22123A;
+      --surface-2: #2B1848;
+      --line: rgba(250, 174, 123, 0.10);
+      --line-strong: rgba(250, 174, 123, 0.24);
+      --text: #F6EEF3;
+      --muted: #B9A8C6;
+      --faint: #86749A;
+      --accent: #FAAE7B;
+      --accent-ink: #1A0B2E;
+      --ok: #6BD3A6;
+      --link: #C796C0;
+      --g-dusk: linear-gradient(160deg, #FAAE7B 0%, #432371 100%);
+      --g-night: linear-gradient(160deg, #432371 0%, #714674 100%);
+      --g-ember: linear-gradient(160deg, #9F6976 0%, #FAAE7B 100%);
+      --g-glow: linear-gradient(135deg, #FAAE7B 0%, #CC8B79 100%);
       --radius: 14px;
       --max: 1120px;
     }
@@ -35,6 +40,10 @@
     body {
       margin: 0;
       background: var(--bg);
+      background-image:
+        radial-gradient(1100px 620px at 90% -8%, rgba(113, 70, 116, 0.5), transparent 60%),
+        radial-gradient(900px 560px at -12% 4%, rgba(67, 35, 113, 0.6), transparent 60%);
+      background-repeat: no-repeat;
       color: var(--text);
       font: 16px/1.6 Inter, system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -47,20 +56,20 @@
     @media (min-width: 720px) { .wrap { padding: 0 32px; } }
 
     /* Nav */
-    nav { position: sticky; top: 0; z-index: 10; background: rgba(11, 13, 16, 0.86); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav { position: sticky; top: 0; z-index: 10; background: rgba(26, 11, 46, 0.78); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
     nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
     .logo { display: flex; align-items: center; gap: 10px; font: 700 18px "Space Grotesk", sans-serif; text-decoration: none; }
-    .logo-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; color: var(--accent-ink); font-size: 15px; }
+    .logo-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--g-dusk); display: grid; place-items: center; color: #fff; font-size: 15px; box-shadow: 0 6px 18px -6px rgba(250, 174, 123, 0.7); }
     .nav-links { display: none; gap: 28px; font-size: 14px; color: var(--muted); }
     .nav-links a { text-decoration: none; }
     .nav-links a:hover { color: var(--text); }
     @media (min-width: 860px) { .nav-links { display: flex; } }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s; white-space: nowrap; }
-    .btn-primary { background: var(--accent); color: var(--accent-ink); }
-    .btn-primary:hover { background: #ff8f3d; }
+    .btn-primary { background: var(--g-glow); color: var(--accent-ink); box-shadow: 0 10px 28px -12px rgba(250, 174, 123, 0.8); }
+    .btn-primary:hover { filter: brightness(1.06); }
     .btn-ghost { border-color: var(--line-strong); color: var(--text); }
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.05); }
+    .btn-ghost:hover { background: rgba(250, 174, 123, 0.08); }
     .btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     nav .btn { height: 38px; padding: 0 16px; font-size: 14px; }
 
@@ -68,20 +77,22 @@
     .hero { padding: 72px 0 56px; }
     .hero-grid { display: grid; gap: 48px; align-items: center; }
     @media (min-width: 960px) { .hero { padding: 104px 0 88px; } .hero-grid { grid-template-columns: 1.05fr 1fr; gap: 64px; } }
-    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin-bottom: 24px; }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #FDD6BA; background: rgba(250, 174, 123, 0.08); border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 13px; margin-bottom: 24px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
     .hero h1 { font-size: clamp(38px, 7vw, 64px); line-height: 1.02; }
-    .hero h1 span { color: var(--accent); }
+    .hero h1 span { background: linear-gradient(120deg, #FFE7D3 0%, #FAAE7B 45%, #CC8B79 75%, #9F6976 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .hero .lede { margin-top: 20px; font-size: 18px; color: var(--muted); max-width: 520px; }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
     .hero-note { margin-top: 16px; font-size: 13px; color: var(--faint); }
 
     /* Payout mock */
-    .mock { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.8); }
+    .mock { position: relative; border: 1px solid transparent; border-radius: 22px; overflow: hidden; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--g-dusk) border-box; box-shadow: 0 40px 90px -40px rgba(10, 3, 20, 0.9), 0 0 120px -50px rgba(250, 174, 123, 0.5); }
     .mock-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
     .mock-head b { color: var(--text); font-weight: 600; }
     .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 14px; align-items: center; }
-    .who { min-width: 0; }
+    .who { min-width: 0; display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; align-items: center; }
+    .who::before { content: ""; grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; background: var(--g-glow); }
+    .who.pending::before { background: var(--g-night); }
     .who strong { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tag { font-size: 12px; color: var(--faint); }
     .tag.ready { color: var(--ok); }
@@ -89,7 +100,7 @@
     .amt { font-family: "JetBrains Mono", monospace; font-size: 13px; }
     .mock-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; background: var(--surface-2); flex-wrap: wrap; }
     .mock-foot .total { font-family: "JetBrains Mono", monospace; font-weight: 500; }
-    .mock-foot .pay { background: var(--ok); color: #03140d; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+    .mock-foot .pay { background: var(--g-glow); color: var(--accent-ink); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
 
     /* Sections */
     section { padding: 72px 0; border-top: 1px solid var(--line); }
@@ -101,7 +112,7 @@
     .steps { display: grid; gap: 16px; margin-top: 40px; counter-reset: step; }
     @media (min-width: 860px) { .steps { grid-template-columns: repeat(3, 1fr); } }
     .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
-    .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong); font: 600 14px "Space Grotesk", sans-serif; margin-bottom: 18px; }
+    .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--g-glow); color: var(--accent-ink); font: 700 14px "Space Grotesk", sans-serif; margin-bottom: 18px; }
     .step h3 { font-size: 19px; margin-bottom: 8px; }
     .step p { color: var(--muted); font-size: 15px; }
 
@@ -112,7 +123,7 @@
     .feature h3 { font-size: 18px; margin-bottom: 8px; }
     .feature p { color: var(--muted); font-size: 15px; }
     .feature .status { display: inline-block; margin-top: 14px; font-size: 12px; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
-    .feature .status.live { color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
+    .feature .status.live { color: var(--ok); border-color: rgba(107, 211, 166, 0.35); }
 
     .split { display: grid; gap: 16px; margin-top: 40px; }
     @media (min-width: 860px) { .split { grid-template-columns: 1fr 1fr; } }
@@ -129,9 +140,11 @@
     .stage .when { font: 600 15px "Space Grotesk", sans-serif; }
     .stage .when small { display: block; font: 400 13px Inter, sans-serif; color: var(--faint); }
     .stage p { color: var(--muted); font-size: 15px; }
-    .stage.now { border-color: rgba(255, 122, 26, 0.45); }
+    .stage.now { border-color: transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--g-ember) border-box; }
 
-    .cta { text-align: center; }
+    .cta { text-align: center; position: relative; overflow: hidden; }
+    .cta::before { content: ""; position: absolute; inset: auto 10% -60% 10%; height: 120%; background: var(--g-dusk); filter: blur(120px); opacity: 0.35; pointer-events: none; }
+    .cta .wrap { position: relative; }
     .cta h2 { margin: 0 auto; }
     .cta .sub { margin: 14px auto 0; }
     .cta .hero-cta { justify-content: center; }
@@ -162,7 +175,7 @@
       <div class="wrap hero-grid">
         <div>
           <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Private payouts on Starknet, now in beta</span>
-          <h1>Pay your whole community. <span>Reveal less.</span></h1>
+          <h1>Pay your whole community.<br><span>Reveal less.</span></h1>
           <p class="lede">Send USDC to KOLs, ambassadors and bounty winners in one approval. Amounts and recipients stay private, and anyone who isn't set up yet gets a claim link instead of blocking the payout.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" data-app href="https://bronew.vercel.app/">Run a payout</a>
@@ -175,8 +188,8 @@
           <div class="mock-head"><span><b>October ambassadors</b> · 4 recipients</span><span>USDC</span></div>
           <div class="row"><div class="who"><strong>alice.real</strong><span class="tag ready">ready · direct</span></div><span class="amt">500.00</span></div>
           <div class="row"><div class="who"><strong>kol-vn.stark</strong><span class="tag ready">ready · direct</span></div><span class="amt">350.00</span></div>
-          <div class="row"><div class="who"><strong>mod-dao.stark</strong><span class="tag link">claim link</span></div><span class="amt">200.00</span></div>
-          <div class="row"><div class="who"><strong>0x04a1…c9f2</strong><span class="tag link">claim link</span></div><span class="amt">100.00</span></div>
+          <div class="row"><div class="who pending"><strong>mod-dao.stark</strong><span class="tag link">claim link</span></div><span class="amt">200.00</span></div>
+          <div class="row"><div class="who pending"><strong>0x04a1…c9f2</strong><span class="tag link">claim link</span></div><span class="amt">100.00</span></div>
           <div class="mock-foot"><span class="total">1,150.00 USDC</span><span class="pay">Pay 4 privately</span></div>
         </div>
       </div>
