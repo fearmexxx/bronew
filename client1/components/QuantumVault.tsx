@@ -125,7 +125,7 @@ const QuantumVault: React.FC = () => {
                     <button
                         onClick={runCheck}
                         disabled={checking}
-                        className="rounded-2xl bg-emerald-500 px-5 py-3 font-bold text-black hover:bg-emerald-400 disabled:opacity-50"
+                        className="rounded-2xl bg-g-glow px-5 py-3 font-bold text-ink hover:brightness-105 disabled:opacity-50"
                     >
                         {checking ? 'Checking…' : 'Check'}
                     </button>

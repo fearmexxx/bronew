@@ -103,7 +103,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ domainName, currentExpiry, 
             onClick={handleClose}
         >
             <div 
-                className={`w-full max-w-md bg-[#161B22] shadow-2xl flex flex-col text-white rounded-xl sm:rounded-2xl max-h-[90vh] ${isClosing ? 'animate-fade-out-scale-down' : 'animate-fade-in-scale-up'}`}
+                className={`w-full max-w-md bg-[#22123A] shadow-2xl flex flex-col text-white rounded-xl sm:rounded-2xl max-h-[90vh] ${isClosing ? 'animate-fade-out-scale-down' : 'animate-fade-in-scale-up'}`}
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}
@@ -118,7 +118,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ domainName, currentExpiry, 
                 
                 {/* Scrollable Content Area */}
                 <div className="flex-grow overflow-y-auto px-4 sm:px-6">
-                    <div className="bg-[#0D1117] p-3 sm:p-4 rounded-lg mb-4 sm:mb-6">
+                    <div className="bg-[#1A0B2E] p-3 sm:p-4 rounded-lg mb-4 sm:mb-6">
                         <p className="text-lg sm:text-xl md:text-2xl font-semibold text-center break-words">@{domainName.replace('.real', '')}</p>
                     </div>
 
@@ -129,7 +129,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ domainName, currentExpiry, 
                                 <div
                                     key={period.years}
                                     onClick={() => setSelectedYears(period.years)}
-                                    className={`flex justify-between items-center p-3 sm:p-4 rounded-lg cursor-pointer transition-all border-2 list-item-hover ${selectedYears === period.years ? 'border-[#00c6ff] bg-[#0D1117]' : 'border-transparent bg-[#0D1117]/50 hover:bg-[#0D1117]'}`}
+                                    className={`flex justify-between items-center p-3 sm:p-4 rounded-lg cursor-pointer transition-all border-2 list-item-hover ${selectedYears === period.years ? 'border-[#FAAE7B] bg-[#1A0B2E]' : 'border-transparent bg-[#1A0B2E]/50 hover:bg-[#1A0B2E]'}`}
                                 >
                                     <span className="text-sm sm:text-base">{period.years} Year{period.years > 1 ? 's' : ''}</span>
                                 <span className="text-gray-400 text-sm sm:text-base">{selectedYears === period.years ? formatSTRK(hexPrice) + ' STRK' : ''}</span>
@@ -173,7 +173,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ domainName, currentExpiry, 
                             } finally {
                                 setIsSubmitting(false);
                             }
-                        }} disabled={!isConnected || isSubmitting} className="w-full py-2.5 sm:py-3 rounded-lg bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black font-bold hover:opacity-90 transition-opacity btn-hover-effect disabled:opacity-50 text-sm sm:text-base">
+                        }} disabled={!isConnected || isSubmitting} className="w-full py-2.5 sm:py-3 rounded-lg bg-gradient-to-r from-[#CC8B79] to-[#FAAE7B] text-black font-bold hover:opacity-90 transition-opacity btn-hover-effect disabled:opacity-50 text-sm sm:text-base">
                             {isSubmitting ? 'Submitting...' : 'Renew Domain'}
                         </button>
                     </div>

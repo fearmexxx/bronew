@@ -14,21 +14,22 @@ const FooterBanner: React.FC = () => {
     }
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 z-20">
-            <div className="bg-gradient-to-r from-[#00f2a1] to-[#00c6ff] text-black p-2 sm:p-3 md:p-4 flex items-center justify-between gap-2 sm:gap-3 md:gap-4">
-                <div className="flex-grow flex items-center justify-center gap-x-2 sm:gap-x-3 md:gap-x-4 gap-y-2 flex-wrap sm:flex-nowrap min-w-0">
-                    <div className="text-center sm:text-left min-w-0 flex-1">
-                        <p className="font-bold text-xs sm:text-sm md:text-base lg:text-lg break-words">Private USDC payouts are live in beta</p>
-                        <p className="text-[10px] sm:text-xs md:text-sm break-words">Pay a whole list privately in one approval through compatible STRK20 wallets.</p>
+        <div className="fixed bottom-4 left-4 right-4 z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto relative w-full max-w-3xl overflow-hidden rounded-2xl p-px bg-g-dusk shadow-[0_20px_50px_-20px_rgba(10,3,20,0.9)]">
+                <div className="flex items-center gap-3 rounded-[15px] bg-surface/95 backdrop-blur-xl px-4 py-3 sm:px-5">
+                    <span className="hidden sm:grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-g-glow text-ink font-bold">$</span>
+                    <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm sm:text-base text-white">Private USDC payouts are live in beta</p>
+                        <p className="text-xs sm:text-sm text-gray-300">Pay a whole list privately in one approval through compatible STRK20 wallets.</p>
                     </div>
+                    <button
+                        onClick={() => setIsVisible(false)}
+                        className="flex-shrink-0 p-2 rounded-full bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-colors"
+                        aria-label="Dismiss banner"
+                    >
+                        <CloseIcon className="h-4 w-4" />
+                    </button>
                 </div>
-                <button 
-                    onClick={() => setIsVisible(false)}
-                    className="flex-shrink-0 p-1.5 sm:p-2 rounded-full bg-black/20 hover:bg-black/40 text-white transition-colors btn-hover-effect"
-                    aria-label="Dismiss banner"
-                >
-                    <CloseIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                </button>
             </div>
         </div>
     );

@@ -179,7 +179,7 @@ export const CampaignPayout: React.FC<CampaignPayoutProps> = ({ token, chainId, 
         </div>
       )}
 
-      <button onClick={() => plan && void onPay(plan)} disabled={!canPay} className="w-full py-4 rounded-xl bg-emerald-400 text-black font-bold disabled:opacity-40 flex items-center justify-center gap-2">
+      <button onClick={() => plan && void onPay(plan)} disabled={!canPay} className="w-full py-4 rounded-xl bg-g-glow text-ink font-bold shadow-[0_10px_30px_-12px_rgba(250,174,123,0.7)] hover:brightness-105 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
         <Users className="w-5 h-5" />
         {isProcessing ? "Generating proof…" : count ? `Pay ${count} recipient${count === 1 ? "" : "s"} privately` : "Check recipients first"}
       </button>

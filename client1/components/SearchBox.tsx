@@ -148,7 +148,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                         <div className="relative group z-30" ref={searchContainerRef}>
                             {/* Floating Search Input - Less "Boxy" */}
                             <div className={`
-                                relative flex items-center bg-[#0a0a0a]/80 backdrop-blur-xl rounded-2xl 
+                                relative flex items-center bg-[#1A0B2E]/80 backdrop-blur-xl rounded-2xl 
                                 transition-all duration-300
                                 border border-white/5 group-hover:border-white/10
                                 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]
@@ -174,7 +174,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                                     <button
                                         onClick={() => handleSearch(searchTerm)}
                                         disabled={isLoading}
-                                        className="h-10 px-6 bg-white text-black font-semibold rounded-xl hover:bg-gray-200 transition-colors flex items-center justify-center disabled:opacity-50 text-sm tracking-wide"
+                                        className="h-10 px-6 bg-g-glow text-ink font-semibold rounded-xl hover:brightness-110 transition-colors flex items-center justify-center disabled:opacity-50 text-sm tracking-wide"
                                     >
                                         {isLoading ? <LoadingSpinner /> : "Search"}
                                     </button>
@@ -183,7 +183,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
 
                             {/* Suggestions */}
                             {showSuggestions && (
-                                <div className="absolute top-full mt-2 w-full bg-[#0a0a0a]/90 backdrop-blur-xl border border-white/5 rounded-xl shadow-2xl overflow-hidden z-50">
+                                <div className="absolute top-full mt-2 w-full bg-[#1A0B2E]/90 backdrop-blur-xl border border-white/5 rounded-xl shadow-2xl overflow-hidden z-50">
                                     {suggestions.map((s, i) => (
                                         <button
                                             key={i}
@@ -228,7 +228,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({ onViewProfile }) => {
                                         {searchResult.available ? (
                                             <button
                                                 onClick={() => handleRegisterClick(searchResult.domain)}
-                                                className="w-full sm:w-auto px-10 py-3 bg-white text-black font-semibold rounded-full hover:scale-105 transition-transform shadow-[0_0_30px_rgba(255,255,255,0.1)]"
+                                                className="w-full sm:w-auto px-10 py-3 bg-g-glow text-ink font-semibold rounded-full hover:scale-105 transition-transform shadow-[0_0_30px_rgba(255,255,255,0.1)]"
                                             >
                                                 Register Now
                                             </button>

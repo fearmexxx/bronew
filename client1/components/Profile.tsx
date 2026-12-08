@@ -101,7 +101,7 @@ const Profile: React.FC<ProfileProps> = ({ walletAddress }) => {
 
     if (!walletAddress) {
         return (
-            <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-[#161B22]/50 backdrop-blur-sm gradient-border animate-fade-in text-center">
+            <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-[#22123A]/50 backdrop-blur-sm gradient-border animate-fade-in text-center">
                 <h2 className="text-xl sm:text-2xl font-semibold text-white">Connect Your Wallet</h2>
                 <p className="text-gray-400 mt-3 sm:mt-4 text-sm sm:text-base px-4">Please connect your Starknet wallet to view your profile and manage your domains.</p>
             </div>
@@ -109,9 +109,9 @@ const Profile: React.FC<ProfileProps> = ({ walletAddress }) => {
     }
 
     return (
-        <div className="w-full max-w-4xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-[#161B22]/50 backdrop-blur-sm gradient-border animate-fade-in">
+        <div className="w-full max-w-4xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-[#22123A]/50 backdrop-blur-sm gradient-border animate-fade-in">
             <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-6 mb-6 sm:mb-8">
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-full bg-[#0D1117] flex items-center justify-center border-2 border-gray-700 flex-shrink-0 overflow-hidden shadow-xl shadow-black/40">
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-full bg-[#1A0B2E] flex items-center justify-center border-2 border-gray-700 flex-shrink-0 overflow-hidden shadow-xl shadow-black/40">
                     {avatarUrl ? (
                         <img 
                             src={avatarUrl} 
