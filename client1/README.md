@@ -50,7 +50,6 @@ The project encompasses a frontend web application for:
 - **Auction History**: Personal history of bids and sales.
 
 ### 4.5. Token Statistics
-- **Stats Tab**: Graphical representation of token data (referenced as `TokenChart`).
 
 ## 5. User Interface And Experience
 - **Theme**: Dark mode, Cyberpunk/Futuristic aesthetic.

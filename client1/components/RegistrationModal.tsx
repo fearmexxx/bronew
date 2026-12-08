@@ -315,7 +315,7 @@ const RegistrationModal: React.FC<RegistrationModalProps> = ({ domainName, onClo
             <div className="text-center space-y-2">
                 <h3 className="text-2xl font-display font-bold text-white tracking-tight">Identity Secured!</h3>
                 <p className="text-sm text-gray-400 max-w-[280px] mx-auto">
-                    Welcome to the Brother ID family. Your digital identity is now live on Starknet.
+                    Welcome to the Brother family. Your digital identity is now live on Starknet.
                 </p>
             </div>
 

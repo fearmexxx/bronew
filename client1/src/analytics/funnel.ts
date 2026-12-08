@@ -14,17 +14,19 @@ export type FunnelEvent =
   | "shield_confirmed"
   | "recipient_resolved"
   | "private_send_confirmed"
+  | "campaign_payout_confirmed"
+  | "claim_link_claimed"
   | "unshield_confirmed"
   | "payment_link_copied"
   | "activation_invite_copied";
 
 type SafeDimension = "network" | "recipient_type" | "entry";
-type SafeValue = "mainnet" | "sepolia" | "unknown" | "address" | "starknet_id" | "brother_id" | "navigation" | "payment_link" | "activation_invite";
+type SafeValue = "mainnet" | "sepolia" | "unknown" | "address" | "starknet_id" | "brother_id" | "brotherpay_handle" | "navigation" | "payment_link" | "activation_invite";
 export type FunnelDimensions = Partial<Record<SafeDimension, SafeValue>>;
 
 const safeDimensions = new Set<SafeDimension>(["network", "recipient_type", "entry"]);
 const safeValues = new Set<SafeValue>([
-  "mainnet", "sepolia", "unknown", "address", "starknet_id", "brother_id",
+  "mainnet", "sepolia", "unknown", "address", "starknet_id", "brother_id", "brotherpay_handle",
   "navigation", "payment_link", "activation_invite",
 ]);
 

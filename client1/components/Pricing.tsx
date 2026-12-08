@@ -145,7 +145,7 @@ const Pricing: React.FC<{ onRegisterClick: () => void }> = ({ onRegisterClick })
 
                     <div className="space-y-4">
                         <p className="text-gray-400 text-sm max-w-md mx-auto sm:text-left leading-relaxed">
-                            <span className="text-white font-bold">Testnet registration.</span> Registration payments are submitted to the deployed Brother ID contract on Starknet Sepolia. Wallet network fees may also apply.
+                            <span className="text-white font-bold">Testnet registration.</span> Registration payments are submitted to the deployed .real naming contract on Starknet Sepolia. Wallet network fees may also apply.
                         </p>
                     </div>
                 </div>

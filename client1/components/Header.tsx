@@ -2,6 +2,7 @@ import React from 'react';
 import { constants } from 'starknet';
 import { useAccount } from '../src/starknet/StarknetProvider';
 import { toast } from 'react-hot-toast';
+import { NAMES_VIEWS, type AppView } from '../src/appView';
 
 const BellIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg xmlns="http://www.w3.org/2000/svg" className={className || "h-5 w-5"} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -22,8 +23,8 @@ const ChevronDownIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 interface HeaderProps {
-    currentView: 'search' | 'profile' | 'identity' | 'private-wallet' | 'contacts' | 'pricing';
-    setCurrentView: (view: 'search' | 'profile' | 'identity' | 'private-wallet' | 'contacts' | 'pricing') => void;
+    currentView: AppView;
+    setCurrentView: (view: AppView) => void;
     walletAddress: string | null;
     onConnect: () => void;
     onDisconnect: () => void;
@@ -43,8 +44,8 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
         return `${address.slice(0, 6)}...${address.slice(-4)}`;
     };
 
-    const getNavClass = (view: 'search' | 'profile' | 'identity' | 'private-wallet' | 'contacts' | 'pricing') => {
-        const isActive = currentView === view;
+    const getNavClass = (view: AppView) => {
+        const isActive = view === 'search' ? NAMES_VIEWS.includes(currentView) : currentView === view;
         return `text-sm font-medium transition-all px-3 py-1.5 rounded-full ${
             isActive
                 ? 'text-orange-400 bg-orange-500/10 border border-orange-500/20'
@@ -57,22 +58,21 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
             <nav className="glass-panel max-w-7xl mx-auto rounded-full px-6 py-3 flex items-center justify-between shadow-2xl">
                 {/* Logo Area */}
                 <div className="flex items-center gap-6">
-                    <button onClick={() => setCurrentView('search')} className="flex items-center gap-3 group">
+                    <button onClick={() => setCurrentView('private-wallet')} className="flex items-center gap-3 group">
                         <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-black font-bold text-lg transform group-hover:scale-105 transition-transform duration-300">
                             B
                         </div>
                         <span className="text-xl font-display font-bold tracking-tight text-white group-hover:text-gray-200 transition-colors">
-                            Brother ID v2
+                            BrotherPay
                         </span>
                     </button>
 
                     {/* Desktop Navigation */}
                     <div className="hidden md:flex items-center gap-2 ml-4">
-                        <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Search</button>
-                        <button onClick={() => setCurrentView('identity')} className={getNavClass('identity')}>Identity Dashboard</button>
-                        <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Private Wallet</button>
+                        <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
                         <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
-                        <button onClick={() => setCurrentView('pricing')} className={getNavClass('pricing')}>Pricing</button>
+                        <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
+                        <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>
                     </div>
                 </div>
 
@@ -123,6 +123,12 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
                     )}
                 </div>
             </nav>
+            <div className="md:hidden mt-2 mx-auto w-fit flex justify-center gap-2 glass-panel rounded-full px-2 py-1.5">
+                <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
+                <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
+                <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
+                        <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>
+            </div>
         </header>
     );
 };

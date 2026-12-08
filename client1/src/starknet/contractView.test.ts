@@ -26,7 +26,7 @@ describe("Starknet.js v10 contract view adapter", () => {
   });
 
   it("prevents call options from being appended to generated ABI methods", () => {
-    const hookFiles = ["../hooks/useBns.ts", "../hooks/useAuction.ts"];
+    const hookFiles = ["../hooks/useBns.ts"];
     for (const relativePath of hookFiles) {
       const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
       expect(source).not.toMatch(/contract\.[a-zA-Z_]\w*\([^;]*blockIdentifier/s);
