@@ -8,6 +8,18 @@ Ported from StarkWare's [PriPay](https://github.com/starkware-industries/pripay)
 
 The pool charges its fee once per `apply_actions` call, whatever the call contains ([`collect_fee` in privacy.cairo](https://github.com/starkware-libs/starknet-privacy/blob/main/packages/privacy/src/privacy.cairo)). A batch of 50 payouts in one call pays one fee, so the fee per payout is a fiftieth of a single transfer's.
 
+### Measured on Sepolia (2026-12-08)
+
+| | Batch of 50 | Single transfer |
+| --- | --- | --- |
+| Pool fee | 2.000 STRK (one fee transfer) | 2.000 STRK |
+| Gas | 1.640 STRK | 1.161 STRK |
+| Total per payout | about 0.073 STRK | 3.161 STRK |
+| Notes created | 51 (50 payouts and 1 change note) | 1 |
+| Proving time | 4.8 s | 3.9 s |
+
+Batch [0x2db5f3…02bf](https://sepolia.voyager.online/tx/0x2db5f36cf59a05fc56833d13aa827d46da57099e1f2002323281ba98df302bf), single [0x1acc74…58a](https://sepolia.voyager.online/tx/0x1acc74832b634425b045085e4f3f000179ba0d1bedf444f18c6499c6082f58a). All 50 transfers went to the payer itself. Mainnet charges 4.5 STRK per pool transaction.
+
 ## Layout
 
 | Path | What it is |

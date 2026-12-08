@@ -167,7 +167,14 @@ async function main() {
 
     const provingBlockId = provingBlockBehindHead(await provider.getBlockNumber());
     const deposit = await transfers
-      .build({ autoRegister: true, autoDiscover: { notes: "refresh", channels: "refresh" }, provingBlockId })
+      // autoSetup opens the payer's self-channel and token subchannel, which the
+      // change note back to the payer needs (without it: SUBCHANNEL_NOT_FOUND).
+      .build({
+        autoRegister: true,
+        autoSetup: true,
+        autoDiscover: { notes: "refresh", channels: "refresh" },
+        provingBlockId,
+      })
       .with(token, (t) => {
         t.deposit({ amount: deficit });
       })
