@@ -70,6 +70,7 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
                     {/* Desktop Navigation */}
                     <div className="hidden md:flex items-center gap-2 ml-4">
                         <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
+                        <button onClick={() => setCurrentView('payouts')} className={getNavClass('payouts')}>Payouts</button>
                         <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
                         <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
                         <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>
@@ -123,8 +124,9 @@ const Header: React.FC<HeaderProps> = ({ currentView, setCurrentView, walletAddr
                     )}
                 </div>
             </nav>
-            <div className="md:hidden mt-2 mx-auto w-fit flex justify-center gap-2 glass-panel rounded-full px-2 py-1.5">
+            <div className="md:hidden mt-2 mx-auto w-fit max-w-full overflow-x-auto flex justify-center gap-0.5 glass-panel rounded-full px-1.5 py-1.5">
                 <button onClick={() => setCurrentView('private-wallet')} className={getNavClass('private-wallet')}>Pay</button>
+                <button onClick={() => setCurrentView('payouts')} className={getNavClass('payouts')}>Payouts</button>
                 <button onClick={() => setCurrentView('contacts')} className={getNavClass('contacts')}>Contacts</button>
                 <button onClick={() => setCurrentView('search')} className={getNavClass('search')}>Names</button>
                 <button onClick={() => setCurrentView('vault')} className={getNavClass('vault')}>Vault</button>

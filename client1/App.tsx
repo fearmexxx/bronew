@@ -11,6 +11,7 @@ import PrivateWallet from './components/PrivateWallet';
 import PrivateContacts from './components/PrivateContacts';
 import AnalyticsConsent from './components/AnalyticsConsent';
 import QuantumVault from './components/QuantumVault';
+import PayoutsDashboard from './components/PayoutsDashboard';
 import { useAccount, useDisconnect } from './src/starknet/StarknetProvider';
 import { trackFunnel } from './src/analytics/funnel';
 import { parseClaimLink } from './src/payments/claimLinks';
@@ -104,7 +105,10 @@ const App: React.FC = () => {
     const paymentRecipient = initialParams.get('pay') || undefined;
     const activationInvite = initialParams.get('invite') === '1';
     const [claimLink] = useState(() => parseClaimLink(window.location.hash) ?? undefined);
-    const [currentView, setCurrentView] = useState<AppView>(initialParams.get('view') === 'vault' ? 'vault' : 'private-wallet');
+    const [currentView, setCurrentView] = useState<AppView>(() => {
+        const view = initialParams.get('view');
+        return view === 'vault' || view === 'payouts' ? view : 'private-wallet';
+    });
     const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
     const [targetRecipient, setTargetRecipient] = useState<string | undefined>(paymentRecipient);
     const { address, isConnected, chainId } = useAccount();
@@ -211,6 +215,11 @@ const App: React.FC = () => {
                 )}
                 {currentView === 'pricing' && (
                     <Pricing onRegisterClick={() => setCurrentView('search')} />
+                )}
+                {currentView === 'payouts' && (
+                    <div className="w-full max-w-7xl px-4 pt-6">
+                        <PayoutsDashboard onConnect={handleConnectWallet} />
+                    </div>
                 )}
                 {currentView === 'vault' && (
                     <div className="w-full max-w-7xl px-4 pt-6">

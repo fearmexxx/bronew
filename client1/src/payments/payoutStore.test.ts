@@ -66,9 +66,9 @@ describe("payout history", () => {
     const csv = payoutsToCsv([record], { [LINK]: "claimed" });
     expect(csv).not.toContain("claim=");
     expect(csv.split("\n")).toEqual([
-      "date,network,token,recipient,address,amount,method,claim_status,transaction",
-      "2026-11-29T10:00:00.000Z,sepolia,USDC,alice.stark,0x1,50,direct,,0xabc",
-      '2026-11-29T10:00:00.000Z,sepolia,USDC,"bob, the mod",0x2,25,claim link,claimed,0xabc',
+      "date,network,token,recipient,address,amount,method,claim_status,transaction,payout",
+      "2026-11-29T10:00:00.000Z,sepolia,USDC,alice.stark,0x1,50,direct,,0xabc,",
+      '2026-11-29T10:00:00.000Z,sepolia,USDC,"bob, the mod",0x2,25,claim link,claimed,0xabc,',
     ]);
   });
 

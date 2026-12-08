@@ -10,6 +10,8 @@ export interface PayoutLine {
   line: number;
   recipient: string;
   amount: string;
+  /** Display name from an uploaded sheet, e.g. "Alice (design)". */
+  name?: string;
 }
 
 export interface PayoutLineError {
@@ -27,6 +29,7 @@ export interface PreparedPayoutRow {
   recipient: ResolvedRecipient;
   amount: bigint;
   readiness: Readiness;
+  name?: string;
 }
 
 export interface PreparedPayout {
@@ -79,7 +82,7 @@ export const preparePayout = async (
       const amount = parseTokenAmount(entry.amount, decimals);
       const recipient = await resolve(entry.recipient);
       const readiness = await checkReadiness(recipient);
-      return { line: entry.line, recipient, amount, readiness } satisfies PreparedPayoutRow;
+      return { line: entry.line, recipient, amount, readiness, ...(entry.name ? { name: entry.name } : {}) } satisfies PreparedPayoutRow;
     } catch (error: any) {
       errors.push({ line: entry.line, message: `${entry.recipient}: ${error?.message || String(error)}` });
       return null;
