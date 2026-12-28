@@ -94,10 +94,14 @@ sncast --account <your-sepolia-account> deploy --url <rpc> \
 
 ### Current Sepolia deployments
 
-v3: not deployed yet. Until `VITE_CLAIM_ESCROW_V3_SEPOLIA` is set, the app
-keeps issuing v2 links on Sepolia.
+v3 (signed claims; used for new Sepolia links, override with `VITE_CLAIM_ESCROW_V3_SEPOLIA`), deployed 2026-12-28:
 
-v2 (front-runnable; used for new Sepolia links until v3 is deployed):
+- Address: [`0x005238fba4ac73dccbfd070ec2ea72dfb95e858b20f534a490495e3db7119a25`](https://sepolia.voyager.online/contract/0x005238fba4ac73dccbfd070ec2ea72dfb95e858b20f534a490495e3db7119a25)
+- Class hash: `0x7a68a0768da2d98ed0dda23726e982bdbb0f703f4b9da9013db96c55882475e`
+- Declare tx `0x0321225aafd79bce1d07720b233b5695cc43b3836168c4e95579d27cf74e980f`, deploy tx `0x018715c58fd0273bd3ad4dd46ecc41ae1b0bdef6c3b8fed3dc2bffe1993d59a3`
+- Accepts STRK (cap 10,000 per link) and USDC (cap 10,000 per link). Built with Scarb 2.22.0; 27/27 `scarb cairo-test` passed before declaring.
+
+v2 (front-runnable; serves links issued before v3):
 
 - Address: [`0x06a8202a26fa93ee53c01c833f4cfe35b12058ba0810a5a0ba3d6b51dd45c222`](https://sepolia.voyager.online/contract/0x06a8202a26fa93ee53c01c833f4cfe35b12058ba0810a5a0ba3d6b51dd45c222)
 - Class hash: `0x41db364ba7e0a57f9ae6d3f9c174d408960b0c4e25841807c1dad8001eac58e`
