@@ -3,6 +3,7 @@ import { constants, ec, num } from "starknet";
 import {
   SEPOLIA_CLAIM_ESCROW_V1,
   SEPOLIA_CLAIM_ESCROW_V2,
+  SEPOLIA_CLAIM_ESCROW_V3,
   SHADOW_ANONYMIZER,
   SHADOW_DAPP_NAME,
   buildClaimLink,
@@ -31,14 +32,14 @@ const SEPOLIA = constants.StarknetChainId.SN_SEPOLIA;
 const SHADOW = { nonce: "0x5", address: "0xabc" };
 
 describe("claim links", () => {
-  it("issues v3 only where it is deployed, and v2 on Sepolia until then", () => {
+  it("issues v3 where it is deployed: Sepolia now, Mainnet not yet", () => {
     expect(claimEscrowAddress(SEPOLIA, 1)).toBe(num.toHex(SEPOLIA_CLAIM_ESCROW_V1));
     expect(claimEscrowAddress(SEPOLIA, 2)).toBe(num.toHex(SEPOLIA_CLAIM_ESCROW_V2));
-    expect(claimEscrowAddress(SEPOLIA, 3)).toBeNull();
+    expect(claimEscrowAddress(SEPOLIA, 3)).toBe(num.toHex(SEPOLIA_CLAIM_ESCROW_V3));
     expect(claimEscrowAddress(constants.StarknetChainId.SN_MAIN, 1)).toBeNull();
     expect(claimEscrowAddress(constants.StarknetChainId.SN_MAIN, 2)).toBeNull();
     expect(claimEscrowAddress(constants.StarknetChainId.SN_MAIN, 3)).toBeNull();
-    expect(newLinkVersion(SEPOLIA)).toBe(2);
+    expect(newLinkVersion(SEPOLIA)).toBe(3);
     expect(newLinkVersion(constants.StarknetChainId.SN_MAIN)).toBeNull();
   });
 

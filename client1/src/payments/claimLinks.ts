@@ -31,13 +31,15 @@ const env = (import.meta as any).env ?? {};
 
 // contracts/claim_escrow v2, deployed on Sepolia against the Sepolia STRK20 pool.
 export const SEPOLIA_CLAIM_ESCROW_V2 = "0x06a8202a26fa93ee53c01c833f4cfe35b12058ba0810a5a0ba3d6b51dd45c222";
+// v3 (signed claims, no front-running), deployed on Sepolia 2026-12-28 against the same pool.
+export const SEPOLIA_CLAIM_ESCROW_V3 = "0x005238fba4ac73dccbfd070ec2ea72dfb95e858b20f534a490495e3db7119a25";
 // v1 (no expiry): still serves links issued before v2.
 export const SEPOLIA_CLAIM_ESCROW_V1 = "0x0645bdc0e3d6e4a8d4b74fbd6b66fc608b7d0c0c3fd71ab64ec530e82c3941e7";
 
 /**
- * The claim escrow is only configured where it has been deployed. v3 has no
- * default anywhere until it is deployed; Mainnet stays unset until the
- * contract has had an external review. v1 and v2 are Sepolia only.
+ * The claim escrow is only configured where it has been deployed. v3 has a
+ * Sepolia default; Mainnet stays unset until the contract has had an external
+ * review. v1 and v2 are Sepolia only.
  */
 export const claimEscrowAddress = (chainId?: string, version: ClaimLinkVersion = 3): string | null => {
   const sepolia = chainId === constants.StarknetChainId.SN_SEPOLIA;
@@ -49,14 +51,14 @@ export const claimEscrowAddress = (chainId?: string, version: ClaimLinkVersion =
       : mainnet
         ? env.VITE_CLAIM_ESCROW_V3_MAINNET
         : sepolia
-          ? env.VITE_CLAIM_ESCROW_V3_SEPOLIA
+          ? env.VITE_CLAIM_ESCROW_V3_SEPOLIA || SEPOLIA_CLAIM_ESCROW_V3
           : undefined;
   return address ? num.toHex(address) : null;
 };
 
 /**
- * Which escrow new links go to: v3 wherever it is configured. Until v3 is
- * deployed on Sepolia, testnet links keep using v2 so the beta keeps working;
+ * Which escrow new links go to: v3 wherever it is configured (Sepolia by
+ * default). v2 stays as the Sepolia fallback only if v3 is unset;
  * Mainnet never issues anything but v3.
  */
 export const newLinkVersion = (chainId?: string): ClaimLinkVersion | null => {
